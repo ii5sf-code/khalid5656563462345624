@@ -17,7 +17,20 @@ interface FilterModalProps {
 }
 
 export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalProps) => {
-    const [localFilters, setLocalFilters] = useState<Preferences>(filters);
+    // Initialize with default values to prevent undefined errors
+    const defaultFilters: Preferences = {
+        age_min: 18,
+        age_max: 50,
+        preferred_religions: [],
+        preferred_sects: [],
+        preferred_countries: [],
+        preferred_nationalities: []
+    };
+    
+    const [localFilters, setLocalFilters] = useState<Preferences>({
+        ...defaultFilters,
+        ...filters
+    });
     
     // Pickers State
     const [showReligionPicker, setShowReligionPicker] = useState(false);
