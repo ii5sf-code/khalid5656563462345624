@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import { useAuthStore } from '../store/authStore';
 import { router } from 'expo-router';
 import { theme } from '../../../shared/theme/theme';
@@ -7,13 +7,19 @@ import { theme } from '../../../shared/theme/theme';
 export const LoginScreen = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const login = useAuthStore((state) => state.login);
+  const { login, loading, error } = useAuthStore();
 
-  const handleLogin = () => {
-    // TODO: Implement actual API call
-    if (email && password) {
-        login({ id: '1', name: 'Khalid', email });
+  const handleLogin = async () => {
+    if (!email || !password) {
+        Alert.alert("Error", "Please enter email and password");
+        return;
+    }
+
+    try {
+        await login({ email, password });
         router.replace('/(tabs)');
+    } catch (e) {
+        // Error already handled in store/ui via error state
     }
   };
 
@@ -26,6 +32,8 @@ export const LoginScreen = () => {
             <View style={styles.content}>
                 <Text style={styles.title}>HalalVoice</Text>
                 <Text style={styles.subtitle}>Sign in to continue</Text>
+
+                {error && <Text style={styles.errorText}>{error}</Text>}
 
                 <View style={styles.form}>
                     <View style={styles.inputContainer}>
@@ -51,11 +59,15 @@ export const LoginScreen = () => {
                         />
                     </View>
 
-                    <TouchableOpacity style={styles.button} onPress={handleLogin}>
-                        <Text style={styles.buttonText}>Login</Text>
+                    <TouchableOpacity 
+                        style={[styles.button, loading && styles.buttonDisabled]} 
+                        onPress={handleLogin}
+                        disabled={loading}
+                    >
+                        <Text style={styles.buttonText}>{loading ? "Logging in..." : "Login"}</Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.linkButton}>
+                    <TouchableOpacity style={styles.linkButton} onPress={() => router.replace('/auth/register')}>
                         <Text style={styles.linkText}>Don't have an account? Sign up</Text>
                     </TouchableOpacity>
                 </View>
@@ -91,6 +103,11 @@ const styles = StyleSheet.create({
       textAlign: 'center',
       marginBottom: theme.spacing.xl,
   },
+  errorText: {
+      color: theme.colors.error,
+      textAlign: 'center',
+      marginBottom: theme.spacing.m,
+  },
   form: {
       width: '100%',
   },
@@ -116,6 +133,9 @@ const styles = StyleSheet.create({
       padding: theme.spacing.m,
       alignItems: 'center',
       marginTop: theme.spacing.m,
+  },
+  buttonDisabled: {
+      backgroundColor: theme.colors.textSecondary,
   },
   buttonText: {
       color: theme.colors.white,
