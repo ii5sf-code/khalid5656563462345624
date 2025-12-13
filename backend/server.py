@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from enum import Enum
 from passlib.context import CryptContext
 from jose import JWTError, jwt
+import random
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -45,7 +46,7 @@ app.add_middleware(
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-# --- Enums ---
+# --- Enums (Same as before) ---
 class Religion(str, Enum):
     ISLAM = "Islam"
     CHRISTIANITY = "Christianity"
@@ -95,6 +96,10 @@ class DrinkingStatus(str, Enum):
     NO = "No"
     SOCIALLY = "Socially"
 
+class SwipeAction(str, Enum):
+    LIKE = "like"
+    PASS = "pass"
+
 # --- Models ---
 
 class Preferences(BaseModel):
@@ -114,9 +119,8 @@ class UserBase(BaseModel):
     marital_status: MaritalStatus
     looking_for: str = "Marriage"
     
-    # Extended Profile
     bio: Optional[str] = None
-    photos: List[str] = [] # Base64 strings
+    photos: List[str] = [] 
     practising_level: Optional[PractisingLevel] = None
     smoking: Optional[SmokingStatus] = None
     drinking: Optional[DrinkingStatus] = None
@@ -145,12 +149,20 @@ class UserLogin(BaseModel):
 
 class UserResponse(UserBase):
     id: str
-    avatar: Optional[str] = None # Keeping for backward compat, but photos[0] should be main
+    avatar: Optional[str] = None 
 
 class Token(BaseModel):
     access_token: str
     token_type: str
     user: UserResponse
+
+class SwipeRequest(BaseModel):
+    target_user_id: str
+    action: SwipeAction
+
+class SwipeResponse(BaseModel):
+    match: bool
+    target_user: Optional[UserResponse] = None
 
 # --- Helpers ---
 
@@ -166,6 +178,16 @@ def create_access_token(data: dict):
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
+
+async def get_current_user_email(token: str):
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        email: str = payload.get("sub")
+        if email is None:
+             raise HTTPException(status_code=401, detail="Invalid token")
+        return email
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid token")
 
 # --- Routes ---
 
@@ -187,7 +209,6 @@ async def register(user_in: UserCreate):
     user_dict["id"] = str(uuid.uuid4())
     user_dict["created_at"] = datetime.utcnow()
     
-    # Set default preferences if not provided
     if not user_dict.get("preferences"):
         user_dict["preferences"] = {
             "age_min": 18,
@@ -225,14 +246,7 @@ async def login(user_in: UserLogin):
 
 @api_router.get("/users/me", response_model=UserResponse)
 async def read_users_me(token: str):
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        email: str = payload.get("sub")
-        if email is None:
-             raise HTTPException(status_code=401, detail="Invalid token")
-    except JWTError:
-        raise HTTPException(status_code=401, detail="Invalid token")
-        
+    email = await get_current_user_email(token)
     user = await db.users.find_one({"email": email})
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
@@ -240,19 +254,11 @@ async def read_users_me(token: str):
 
 @api_router.put("/users/me", response_model=UserResponse)
 async def update_user_me(user_update: UserUpdate, token: str):
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        email: str = payload.get("sub")
-        if email is None:
-             raise HTTPException(status_code=401, detail="Invalid token")
-    except JWTError:
-        raise HTTPException(status_code=401, detail="Invalid token")
-        
-    # Filter out None values to only update what's sent
+    email = await get_current_user_email(token)
+    
     update_data = {k: v for k, v in user_update.dict().items() if v is not None}
     
     if not update_data:
-        # Nothing to update, return current user
         user = await db.users.find_one({"email": email})
         return user
 
@@ -260,6 +266,110 @@ async def update_user_me(user_update: UserUpdate, token: str):
     
     user = await db.users.find_one({"email": email})
     return user
+
+# --- DISCOVERY & SWIPING ENDPOINTS ---
+
+@api_router.post("/seed")
+async def seed_users():
+    # Simple seed to ensure we have data
+    if await db.users.count_documents({}) > 5:
+        return {"message": "Already seeded"}
+        
+    names = ["Ahmed", "Sarah", "Mohammed", "Fatima", "Ali", "Zainab", "Omar", "Aisha", "Yusuf", "Mariam"]
+    
+    for i, name in enumerate(names):
+        gender = Gender.MALE if i % 2 == 0 else Gender.FEMALE
+        email = f"{name.lower()}{i}@example.com"
+        
+        user_dict = {
+            "id": str(uuid.uuid4()),
+            "email": email,
+            "hashed_password": get_password_hash("password123"),
+            "name": name,
+            "age": 22 + i,
+            "gender": gender,
+            "country": "UK",
+            "city": "London",
+            "religion": Religion.ISLAM,
+            "sect": Sect.SUNNI,
+            "marital_status": MaritalStatus.SINGLE,
+            "looking_for": "Marriage",
+            "bio": "Searching for a righteous partner. I enjoy reading and travelling.",
+            "practising_level": PractisingLevel.PRACTISING,
+            "smoking": SmokingStatus.NO,
+            "drinking": DrinkingStatus.NO,
+            "preferences": {"age_min": 18, "age_max": 50, "preferred_religions": []},
+            "photos": [],
+            "created_at": datetime.utcnow()
+        }
+        await db.users.insert_one(user_dict)
+        
+    return {"message": "Seeded 10 users"}
+
+@api_router.get("/discover/recommendations", response_model=List[UserResponse])
+async def get_recommendations(token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    if not current_user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    # Get IDs of users already swiped on
+    swipes = await db.swipes.find({"user_id": current_user["id"]}).to_list(None)
+    swiped_ids = [s["target_id"] for s in swipes]
+    swiped_ids.append(current_user["id"]) # Exclude self
+    
+    # Simple filter: Gender should be opposite (for MVP)
+    target_gender = Gender.FEMALE if current_user["gender"] == Gender.MALE else Gender.MALE
+    
+    # Query DB
+    recommendations = await db.users.find({
+        "id": {"$nin": swiped_ids},
+        "gender": target_gender
+    }).limit(20).to_list(20)
+    
+    return recommendations
+
+@api_router.post("/discover/swipe", response_model=SwipeResponse)
+async def swipe_user(swipe_req: SwipeRequest, token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    # Record swipe
+    swipe_doc = {
+        "user_id": current_user["id"],
+        "target_id": swipe_req.target_user_id,
+        "action": swipe_req.action,
+        "timestamp": datetime.utcnow()
+    }
+    await db.swipes.insert_one(swipe_doc)
+    
+    is_match = False
+    target_user_obj = None
+    
+    # Check for match if action is LIKE
+    if swipe_req.action == SwipeAction.LIKE:
+        reverse_swipe = await db.swipes.find_one({
+            "user_id": swipe_req.target_user_id,
+            "target_id": current_user["id"],
+            "action": SwipeAction.LIKE
+        })
+        
+        if reverse_swipe:
+            is_match = True
+            # Create Match Record
+            match_doc = {
+                "users": [current_user["id"], swipe_req.target_user_id],
+                "created_at": datetime.utcnow(),
+                "last_message": None
+            }
+            await db.matches.insert_one(match_doc)
+            
+            # Fetch target user for popup
+            target_user = await db.users.find_one({"id": swipe_req.target_user_id})
+            target_user_obj = UserResponse(**target_user)
+
+    return {"match": is_match, "target_user": target_user_obj}
 
 app.include_router(api_router)
 

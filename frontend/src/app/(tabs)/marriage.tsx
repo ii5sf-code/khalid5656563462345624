@@ -1,29 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { DiscoverScreen } from '../../features/discover/screens/DiscoverScreen';
 
-export default function MarriageScreen() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Marriage</Text>
-      <Text style={styles.subtitle}>Find your partner</Text>
-    </View>
-  );
+export default function MarriageRoute() {
+  return <DiscoverScreen />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#666',
-  },
-});
