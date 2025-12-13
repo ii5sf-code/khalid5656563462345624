@@ -136,7 +136,7 @@ export const DiscoverScreen = () => {
                     </Animated.View>
 
                     {/* Info Overlay - Bottom */}
-                    <View style={styles.infoOverlay}>
+                    <Pressable onPress={openProfile} style={styles.infoOverlay}>
                         {/* Top Info Tags */}
                         <View style={styles.topTags}>
                             <View style={styles.tagPill}>
@@ -159,7 +159,7 @@ export const DiscoverScreen = () => {
                             </View>
                         </View>
 
-                        {/* Info Pills Row */}
+                        {/* Info Pills Row - All Important Info */}
                         <View style={styles.infoPillsRow}>
                             {currentProfile.religion && (
                                 <View style={styles.infoPill}>
@@ -174,6 +174,16 @@ export const DiscoverScreen = () => {
                             {currentProfile.height && (
                                 <View style={styles.infoPill}>
                                     <Text style={styles.infoPillText}>📏 {currentProfile.height}cm</Text>
+                                </View>
+                            )}
+                            {currentProfile.skin_tone && (
+                                <View style={styles.infoPill}>
+                                    <Text style={styles.infoPillText}>{skinIcon} {currentProfile.skin_tone}</Text>
+                                </View>
+                            )}
+                            {currentProfile.health_status && (
+                                <View style={[styles.infoPill, currentProfile.health_status !== 'Healthy' && styles.warningPill]}>
+                                    <Text style={styles.infoPillText}>{healthIcon} {currentProfile.health_status}</Text>
                                 </View>
                             )}
                         </View>
