@@ -138,66 +138,72 @@ export const DiscoverScreen = () => {
                         <Text style={[styles.overlayText, { color: '#FF4458' }]}>NOPE</Text>
                     </Animated.View>
 
-                    {/* Info Overlay - Bottom */}
-                    <TouchableOpacity onPress={openProfile} style={styles.infoOverlay} activeOpacity={0.9}>
-                        {/* Top Info Tags */}
-                        <View style={styles.topTags}>
-                            <View style={styles.tagPill}>
-                                <Text style={styles.tagText}>{countryFlag} {currentProfile.country}</Text>
-                            </View>
-                            {currentProfile.employment && (
+                    {/* Info Overlay - Bottom with Gradient */}
+                    <TouchableOpacity onPress={openProfile} style={styles.infoOverlayTouchable} activeOpacity={0.95}>
+                        <LinearGradient
+                            colors={['transparent', 'rgba(0,0,0,0.5)', 'rgba(0,0,0,0.85)', 'rgba(0,0,0,0.95)']}
+                            locations={[0, 0.3, 0.6, 1]}
+                            style={styles.infoGradient}
+                        >
+                            {/* Top Info Tags */}
+                            <View style={styles.topTags}>
                                 <View style={styles.tagPill}>
-                                    <Ionicons name="briefcase" size={14} color="#fff" />
-                                    <Text style={styles.tagText}>{currentProfile.job_title || currentProfile.employment}</Text>
+                                    <Text style={styles.tagText}>{countryFlag} {currentProfile.country}</Text>
                                 </View>
-                            )}
-                        </View>
-
-                        {/* Main Info */}
-                        <View style={styles.mainInfo}>
-                            <Text style={styles.nameText}>{currentProfile.name}, {currentProfile.age}</Text>
-                            <View style={styles.locationRow}>
-                                <Ionicons name="location" size={16} color="#fff" />
-                                <Text style={styles.locationText}>{currentProfile.city}, {currentProfile.country}</Text>
+                                {currentProfile.employment && (
+                                    <View style={styles.tagPill}>
+                                        <Ionicons name="briefcase" size={14} color="#fff" />
+                                        <Text style={styles.tagText}>{currentProfile.job_title || currentProfile.employment}</Text>
+                                    </View>
+                                )}
                             </View>
-                        </View>
 
-                        {/* Info Pills Row - All Important Info */}
-                        <View style={styles.infoPillsRow}>
-                            {currentProfile.religion && (
-                                <View style={styles.infoPill}>
-                                    <Text style={styles.infoPillText}>🕌 {currentProfile.religion}</Text>
+                            {/* Main Info */}
+                            <View style={styles.mainInfo}>
+                                <Text style={styles.nameText}>{currentProfile.name}, {currentProfile.age}</Text>
+                                <View style={styles.locationRow}>
+                                    <Ionicons name="location" size={16} color="#fff" />
+                                    <Text style={styles.locationText}>{currentProfile.city}, {currentProfile.country}</Text>
                                 </View>
-                            )}
-                            {currentProfile.marital_status && (
-                                <View style={styles.infoPill}>
-                                    <Text style={styles.infoPillText}>💍 {currentProfile.marital_status}</Text>
-                                </View>
-                            )}
-                            {currentProfile.height && (
-                                <View style={styles.infoPill}>
-                                    <Text style={styles.infoPillText}>📏 {currentProfile.height}cm</Text>
-                                </View>
-                            )}
-                            {currentProfile.skin_tone && (
-                                <View style={styles.infoPill}>
-                                    <Text style={styles.infoPillText}>{skinIcon} {currentProfile.skin_tone}</Text>
-                                </View>
-                            )}
-                            {currentProfile.health_status && (
-                                <View style={[styles.infoPill, currentProfile.health_status !== 'Healthy' && styles.warningPill]}>
-                                    <Text style={styles.infoPillText}>{healthIcon} {currentProfile.health_status}</Text>
-                                </View>
-                            )}
-                        </View>
+                            </View>
 
-                        {/* Bio */}
-                        {currentProfile.bio && (
-                            <Text style={styles.bioText} numberOfLines={2}>{currentProfile.bio}</Text>
-                        )}
-                        
-                        {/* Tap to view profile hint */}
-                        <Text style={styles.tapHint}>Tap to view full profile →</Text>
+                            {/* Info Pills Row - All Important Info */}
+                            <View style={styles.infoPillsRow}>
+                                {currentProfile.religion && (
+                                    <View style={styles.infoPill}>
+                                        <Text style={styles.infoPillText}>🕌 {currentProfile.religion}</Text>
+                                    </View>
+                                )}
+                                {currentProfile.marital_status && (
+                                    <View style={styles.infoPill}>
+                                        <Text style={styles.infoPillText}>💍 {currentProfile.marital_status}</Text>
+                                    </View>
+                                )}
+                                {currentProfile.height && (
+                                    <View style={styles.infoPill}>
+                                        <Text style={styles.infoPillText}>📏 {currentProfile.height}cm</Text>
+                                    </View>
+                                )}
+                                {currentProfile.skin_tone && (
+                                    <View style={styles.infoPill}>
+                                        <Text style={styles.infoPillText}>{skinIcon} {currentProfile.skin_tone}</Text>
+                                    </View>
+                                )}
+                                {currentProfile.health_status && (
+                                    <View style={[styles.infoPill, currentProfile.health_status !== 'Healthy' && styles.warningPill]}>
+                                        <Text style={styles.infoPillText}>{healthIcon} {currentProfile.health_status}</Text>
+                                    </View>
+                                )}
+                            </View>
+
+                            {/* Bio */}
+                            {currentProfile.bio && (
+                                <Text style={styles.bioText} numberOfLines={2}>{currentProfile.bio}</Text>
+                            )}
+                            
+                            {/* Tap to view profile hint */}
+                            <Text style={styles.tapHint}>👆 اضغط لعرض الملف الكامل</Text>
+                        </LinearGradient>
                     </TouchableOpacity>
                 </Animated.View>
             </View>
