@@ -369,6 +369,10 @@ const styles = StyleSheet.create({
         borderWidth: 2,
         borderColor: '#FF4458',
     },
+    messageBtn: {
+        borderWidth: 2,
+        borderColor: theme.colors.primary,
+    },
     likeBtn: {
         borderWidth: 2,
         borderColor: '#4CD964',
