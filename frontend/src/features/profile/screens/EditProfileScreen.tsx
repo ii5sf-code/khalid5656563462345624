@@ -56,6 +56,10 @@ export const EditProfileScreen = () => {
     const [selectedInterests, setSelectedInterests] = useState<string[]>(user?.interests || []);
     const [selectedLanguages, setSelectedLanguages] = useState<string[]>(user?.languages || ['Arabic', 'English']);
 
+    // Photos
+    const [photos, setPhotos] = useState<string[]>(user?.photos || []);
+    const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
     const [saving, setSaving] = useState(false);
     const [showNationalityPicker, setShowNationalityPicker] = useState(false);
     const [showHeightPicker, setShowHeightPicker] = useState(false);
