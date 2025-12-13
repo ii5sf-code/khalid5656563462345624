@@ -192,7 +192,10 @@ export const DiscoverScreen = () => {
                         {currentProfile.bio && (
                             <Text style={styles.bioText} numberOfLines={2}>{currentProfile.bio}</Text>
                         )}
-                    </View>
+                        
+                        {/* Tap to view profile hint */}
+                        <Text style={styles.tapHint}>Tap to view full profile →</Text>
+                    </Pressable>
                 </Animated.View>
             </View>
 
