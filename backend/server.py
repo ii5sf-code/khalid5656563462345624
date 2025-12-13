@@ -30,7 +30,6 @@ client = AsyncIOMotorClient(MONGO_URL)
 db = client[DB_NAME]
 
 # --- Security Setup ---
-# Use bcrypt with compatibility handling
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # --- App Setup ---
@@ -57,7 +56,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         content={"detail": exc.errors(), "body": str(exc.body)},
     )
 
-# --- Enums ---
+# --- Enums (Kept for reference, but models use str to avoid 422 strictness) ---
 class SubscriptionTier(str, Enum):
     BASIC = "Basic"
     BASIC_PLUS = "Basic Plus"
@@ -71,69 +70,21 @@ class Religion(str, Enum):
     OTHER = "Other"
     PREFER_NOT_TO_SAY = "Prefer not to say"
 
-class Sect(str, Enum):
-    SUNNI = "Sunni"
-    SHIA = "Shia"
-    IBADI = "Ibadi"
-    SALAFI = "Salafi"
-    SUFI = "Sufi"
-    JUST_MUSLIM = "Just Muslim"
-    CATHOLIC = "Catholic"
-    ORTHODOX = "Orthodox"
-    PROTESTANT = "Protestant"
-    ORTHODOX_JUDAISM = "Orthodox (Judaism)"
-    CONSERVATIVE = "Conservative"
-    REFORM = "Reform"
-    OTHER = "Other"
-    PREFER_NOT_TO_SAY = "Prefer not to say"
-    NONE = "None"
-
 class Gender(str, Enum):
     MALE = "Male"
     FEMALE = "Female"
 
-class MaritalStatus(str, Enum):
-    SINGLE = "Single"
-    DIVORCED = "Divorced"
-    WIDOWED = "Widowed"
-    ANNULLED = "Annulled"
-    OTHER = "Other"
-
-class PractisingLevel(str, Enum):
-    VERY_PRACTISING = "Very practising"
-    PRACTISING = "Practising"
-    SOMETIMES = "Sometimes practising"
-    NOT_PRACTISING = "Not practising"
-    PREFER_NOT_TO_SAY = "Prefer not to say"
-
-class PrayerFrequency(str, Enum):
-    ALWAYS = "Always"
-    USUALLY = "Usually"
-    SOMETIMES = "Sometimes"
-    NEVER = "Never"
-    PREFER_NOT_TO_SAY = "Prefer not to say"
-
 class SwipeAction(str, Enum):
     LIKE = "like"
     PASS = "pass"
-
-class SmokingStatus(str, Enum):
-    YES = "Yes"
-    NO = "No"
-    SOCIALLY = "Socially"
-
-class DrinkingStatus(str, Enum):
-    YES = "Yes"
-    NO = "No"
-    SOCIALLY = "Socially"
 
 # --- Models ---
 
 class Preferences(BaseModel):
     age_min: int = 18
     age_max: int = 100
-    preferred_religions: List[Religion] = []
-    preferred_sects: List[Sect] = []
+    preferred_religions: List[str] = []
+    preferred_sects: List[str] = []
     preferred_countries: List[str] = [] 
     preferred_nationalities: List[str] = []
 
@@ -141,28 +92,26 @@ class UserBase(BaseModel):
     email: EmailStr
     name: str
     age: int
-    gender: Gender
+    gender: str # Relaxed from Gender enum
     
-    # Location (Optional to support legacy data)
     country: Optional[str] = "Unknown"
     city: Optional[str] = "Unknown"
     nationality: Optional[str] = None
     
-    religion: Religion
-    sect: Sect
-    marital_status: MaritalStatus
+    religion: str # Relaxed
+    sect: str # Relaxed
+    marital_status: str # Relaxed
     looking_for: str = "Marriage"
     
     bio: Optional[str] = None
     photos: List[str] = [] 
-    practising_level: Optional[PractisingLevel] = None
-    prayer_frequency: Optional[PrayerFrequency] = None
+    practising_level: Optional[str] = None
+    prayer_frequency: Optional[str] = None
     
-    smoking: Optional[SmokingStatus] = None
-    drinking: Optional[DrinkingStatus] = None
+    smoking: Optional[str] = None
+    drinking: Optional[str] = None
     
-    # Subscription
-    subscription_tier: SubscriptionTier = SubscriptionTier.SUPER_VIP 
+    subscription_tier: str = "Super VIP" 
     is_trial: bool = True
     subscription_expiry: datetime = Field(default_factory=lambda: datetime.utcnow() + timedelta(days=3))
 
@@ -176,14 +125,14 @@ class UserUpdate(BaseModel):
     country: Optional[str] = None
     city: Optional[str] = None
     nationality: Optional[str] = None
-    marital_status: Optional[MaritalStatus] = None
+    marital_status: Optional[str] = None
     looking_for: Optional[str] = None
     bio: Optional[str] = None
     photos: Optional[List[str]] = None
-    practising_level: Optional[PractisingLevel] = None
-    prayer_frequency: Optional[PrayerFrequency] = None
-    smoking: Optional[SmokingStatus] = None
-    drinking: Optional[DrinkingStatus] = None
+    practising_level: Optional[str] = None
+    prayer_frequency: Optional[str] = None
+    smoking: Optional[str] = None
+    drinking: Optional[str] = None
     preferences: Optional[Preferences] = None
 
 class UserLogin(BaseModel):
@@ -261,9 +210,9 @@ async def check_subscription_status(user: dict):
         if datetime.utcnow() > expiry:
             await db.users.update_one(
                 {"id": user["id"]},
-                {"$set": {"subscription_tier": SubscriptionTier.BASIC, "is_trial": False}}
+                {"$set": {"subscription_tier": SubscriptionTier.BASIC.value, "is_trial": False}}
             )
-            user["subscription_tier"] = SubscriptionTier.BASIC
+            user["subscription_tier"] = SubscriptionTier.BASIC.value
             user["is_trial"] = False
     return user
 
@@ -277,6 +226,7 @@ async def root():
 async def register(user_in: UserCreate):
     existing_user = await db.users.find_one({"email": user_in.email})
     if existing_user:
+        # Return 400 with message so frontend can show alert
         raise HTTPException(status_code=400, detail="Email already registered")
 
     hashed_password = get_password_hash(user_in.password)
@@ -286,6 +236,9 @@ async def register(user_in: UserCreate):
     user_dict["hashed_password"] = hashed_password
     user_dict["id"] = str(uuid.uuid4())
     user_dict["created_at"] = datetime.utcnow()
+    user_dict["subscription_tier"] = SubscriptionTier.SUPER_VIP.value
+    user_dict["is_trial"] = True
+    user_dict["subscription_expiry"] = datetime.utcnow() + timedelta(days=3)
     
     if not user_dict.get("preferences"):
         user_dict["preferences"] = {
@@ -349,16 +302,14 @@ async def update_user_me(user_update: UserUpdate, token: str):
 
 @api_router.post("/seed")
 async def seed_users():
-    # Only seed if fewer than 5 users
     if await db.users.count_documents({}) > 5:
         return {"message": "Already seeded"}
-        
     names = ["Ahmed", "Sarah", "Mohammed", "Fatima", "Ali", "Zainab", "Omar", "Aisha", "Yusuf", "Mariam"]
     countries = ["United Kingdom", "United Arab Emirates", "United States", "Egypt", "Canada"]
     cities = ["London", "Dubai", "New York", "Cairo", "Toronto"]
     
     for i, name in enumerate(names):
-        gender = Gender.MALE if i % 2 == 0 else Gender.FEMALE
+        gender = Gender.MALE.value if i % 2 == 0 else Gender.FEMALE.value
         email = f"{name.lower()}{i}@example.com"
         country = countries[i % len(countries)]
         
@@ -372,14 +323,14 @@ async def seed_users():
             "country": country,
             "city": cities[i % len(cities)],
             "nationality": country, 
-            "religion": Religion.ISLAM,
-            "sect": Sect.SUNNI,
-            "marital_status": MaritalStatus.SINGLE,
+            "religion": Religion.ISLAM.value,
+            "sect": Sect.SUNNI.value,
+            "marital_status": MaritalStatus.SINGLE.value,
             "looking_for": "Marriage",
             "bio": "Searching for a righteous partner.",
-            "practising_level": PractisingLevel.PRACTISING,
-            "prayer_frequency": PrayerFrequency.ALWAYS,
-            "subscription_tier": SubscriptionTier.BASIC,
+            "practising_level": PractisingLevel.PRACTISING.value,
+            "prayer_frequency": PrayerFrequency.ALWAYS.value,
+            "subscription_tier": SubscriptionTier.BASIC.value,
             "is_trial": False,
             "subscription_expiry": datetime.utcnow(),
             "preferences": {"age_min": 18, "age_max": 50, "preferred_religions": []},
@@ -408,7 +359,7 @@ async def get_recommendations(
     swiped_ids = [s["target_id"] for s in swipes]
     swiped_ids.append(current_user["id"])
     
-    target_gender = Gender.FEMALE if current_user["gender"] == Gender.MALE else Gender.MALE
+    target_gender = Gender.FEMALE.value if current_user["gender"] == Gender.MALE.value else Gender.MALE.value
     
     query = {
         "id": {"$nin": swiped_ids},
@@ -500,7 +451,7 @@ async def send_message(msg_req: SendMessageRequest, token: str):
     email = await get_current_user_email(token)
     current_user = await db.users.find_one({"email": email})
     
-    if current_user.get("subscription_tier") == SubscriptionTier.BASIC:
+    if current_user.get("subscription_tier") == SubscriptionTier.BASIC.value:
         today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
         match_msg_count = await db.messages.count_documents({
             "sender_id": current_user["id"],
