@@ -53,6 +53,7 @@ export const RegisterScreen = () => {
   
   // Appearance
   const [height, setHeight] = useState<number | null>(null);
+  const [weight, setWeight] = useState<number | null>(null);
   const [skinTone, setSkinTone] = useState('');
   const [healthStatus, setHealthStatus] = useState('Healthy');
   
