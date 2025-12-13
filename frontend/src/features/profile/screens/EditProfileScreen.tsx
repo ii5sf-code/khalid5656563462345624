@@ -4,11 +4,26 @@ import { router } from 'expo-router';
 import { theme } from '../../../shared/theme/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../auth/store/authStore';
-import { MaritalStatus, PractisingLevel, SmokingStatus, DrinkingStatus } from '../../../shared/types/user';
-import { Picker } from '@react-native-picker/picker';
+import { 
+    MaritalStatus, PractisingLevel, 
+    MARITAL_STATUS_DATA, EMPLOYMENT_DATA, EDUCATION_DATA, PERSONALITY_DATA,
+    HEIGHT_OPTIONS, SKIN_TONE_DATA, LANGUAGES_DATA, INTERESTS_DATA
+} from '../../../shared/types/user';
 import { CountryCityPicker } from '../../../shared/components/CountryCityPicker';
 import { SmartPicker } from '../../../shared/components/SmartPicker';
 import { COUNTRIES } from '../../../config/countries';
+
+const SMOKING_OPTIONS = [
+    { label: "No", value: "No", icon: "🚭" },
+    { label: "Yes", value: "Yes", icon: "🚬" },
+    { label: "Occasionally", value: "Occasionally", icon: "🔄" },
+];
+
+const DRINKING_OPTIONS = [
+    { label: "No", value: "No", icon: "🚫" },
+    { label: "Yes", value: "Yes", icon: "🍷" },
+    { label: "Occasionally", value: "Occasionally", icon: "🔄" },
+];
 
 export const EditProfileScreen = () => {
     const user = useAuthStore(state => state.user);
@@ -23,21 +38,59 @@ export const EditProfileScreen = () => {
     const [country, setCountry] = useState(user?.country || '');
     const [nationality, setNationality] = useState(user?.nationality || '');
     
-    const [maritalStatus, setMaritalStatus] = useState(user?.marital_status || MaritalStatus.SINGLE);
+    // Appearance
+    const [height, setHeight] = useState<number | null>(user?.height || null);
+    const [skinTone, setSkinTone] = useState(user?.skin_tone || '');
     
-    const [practisingLevel, setPractisingLevel] = useState(user?.practising_level || PractisingLevel.PRACTISING);
-    const [smoking, setSmoking] = useState(user?.smoking || SmokingStatus.NO);
-    const [drinking, setDrinking] = useState(user?.drinking || DrinkingStatus.NO);
+    // Life & Family
+    const [maritalStatus, setMaritalStatus] = useState(user?.marital_status || MaritalStatus.SINGLE);
+    const [employment, setEmployment] = useState(user?.employment || '');
+    const [jobTitle, setJobTitle] = useState(user?.job_title || '');
+    
+    // Habits
+    const [smoking, setSmoking] = useState(user?.smoking || 'No');
+    const [drinking, setDrinking] = useState(user?.drinking || 'No');
+
+    // Interests & Languages
+    const [selectedInterests, setSelectedInterests] = useState<string[]>(user?.interests || []);
+    const [selectedLanguages, setSelectedLanguages] = useState<string[]>(user?.languages || ['Arabic', 'English']);
 
     const [saving, setSaving] = useState(false);
     const [showNationalityPicker, setShowNationalityPicker] = useState(false);
+    const [showHeightPicker, setShowHeightPicker] = useState(false);
+    const [showSkinTonePicker, setShowSkinTonePicker] = useState(false);
+    const [showMaritalPicker, setShowMaritalPicker] = useState(false);
+    const [showEmploymentPicker, setShowEmploymentPicker] = useState(false);
+    const [showSmokingPicker, setShowSmokingPicker] = useState(false);
+    const [showDrinkingPicker, setShowDrinkingPicker] = useState(false);
+    const [showInterestsPicker, setShowInterestsPicker] = useState(false);
+    const [showLanguagesPicker, setShowLanguagesPicker] = useState(false);
+
+    const toggleInterest = (interest: string) => {
+        if (selectedInterests.includes(interest)) {
+            setSelectedInterests(selectedInterests.filter(i => i !== interest));
+        } else if (selectedInterests.length < 10) {
+            setSelectedInterests([...selectedInterests, interest]);
+        }
+    };
+
+    const toggleLanguage = (lang: string) => {
+        if (selectedLanguages.includes(lang)) {
+            setSelectedLanguages(selectedLanguages.filter(l => l !== lang));
+        } else {
+            setSelectedLanguages([...selectedLanguages, lang]);
+        }
+    };
 
     const handleSave = async () => {
         setSaving(true);
         try {
             await updateProfile({
-                name, bio, city, country, nationality, marital_status: maritalStatus,
-                practising_level: practisingLevel, smoking, drinking
+                name, bio, city, country, nationality,
+                height, skin_tone: skinTone,
+                marital_status: maritalStatus, employment, job_title: jobTitle,
+                smoking, drinking,
+                interests: selectedInterests, languages: selectedLanguages
             });
             router.back();
         } catch (e) {
@@ -52,11 +105,11 @@ export const EditProfileScreen = () => {
             {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.cancelBtn}>
-                    <Text style={styles.cancelText}>Cancel</Text>
+                    <Ionicons name="close" size={24} color="#000" />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Edit Profile</Text>
                 <TouchableOpacity onPress={handleSave} disabled={saving} style={styles.saveBtn}>
-                    <Text style={styles.saveText}>{saving ? "..." : "Done"}</Text>
+                    <Text style={styles.saveText}>{saving ? "..." : "Save"}</Text>
                 </TouchableOpacity>
             </View>
 
@@ -65,7 +118,10 @@ export const EditProfileScreen = () => {
                     
                     <Text style={styles.sectionHeader}>BASIC INFO</Text>
                     <View style={styles.card}>
-                        <InputGroup label="Name" value={name} onChangeText={setName} />
+                        <View style={styles.inputRow}>
+                            <Text style={styles.label}>Name</Text>
+                            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Your name" />
+                        </View>
                         
                         <TouchableOpacity style={styles.inputRow} onPress={() => setShowNationalityPicker(true)}>
                             <Text style={styles.label}>Nationality</Text>
@@ -84,6 +140,23 @@ export const EditProfileScreen = () => {
                         </View>
                     </View>
 
+                    <Text style={styles.sectionHeader}>APPEARANCE</Text>
+                    <View style={styles.card}>
+                        <TouchableOpacity style={styles.inputRow} onPress={() => setShowHeightPicker(true)}>
+                            <Text style={styles.label}>Height</Text>
+                            <Text style={styles.valueText}>
+                                {height ? HEIGHT_OPTIONS.find(h => h.value === height)?.label : 'Select'}
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity style={[styles.inputRow, {borderBottomWidth: 0}]} onPress={() => setShowSkinTonePicker(true)}>
+                            <Text style={styles.label}>Skin Tone</Text>
+                            <Text style={styles.valueText}>
+                                {skinTone ? `${SKIN_TONE_DATA.find(s => s.value === skinTone)?.icon} ${skinTone}` : 'Select'}
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+
                     <Text style={styles.sectionHeader}>ABOUT ME</Text>
                     <View style={styles.card}>
                         <TextInput 
@@ -91,63 +164,111 @@ export const EditProfileScreen = () => {
                             value={bio} 
                             onChangeText={setBio} 
                             multiline 
-                            placeholder="Write something nice..."
+                            placeholder="Write something nice about yourself..."
                             placeholderTextColor="#ccc"
+                            maxLength={300}
                         />
+                        <Text style={styles.charCount}>{bio.length}/300</Text>
+                    </View>
+
+                    <Text style={styles.sectionHeader}>WORK</Text>
+                    <View style={styles.card}>
+                        <TouchableOpacity style={styles.inputRow} onPress={() => setShowEmploymentPicker(true)}>
+                            <Text style={styles.label}>Status</Text>
+                            <Text style={styles.valueText}>
+                                {employment ? `${EMPLOYMENT_DATA.find(e => e.value === employment)?.icon} ${employment}` : 'Select'}
+                            </Text>
+                        </TouchableOpacity>
+
+                        <View style={[styles.inputRow, {borderBottomWidth: 0}]}>
+                            <Text style={styles.label}>Job Title</Text>
+                            <TextInput style={styles.input} value={jobTitle} onChangeText={setJobTitle} placeholder="e.g. Engineer" />
+                        </View>
                     </View>
 
                     <Text style={styles.sectionHeader}>LIFESTYLE</Text>
                     <View style={styles.card}>
-                        <PickerRow label="Marital Status" value={maritalStatus} setValue={setMaritalStatus} options={Object.values(MaritalStatus)} />
-                        <PickerRow label="Faith Level" value={practisingLevel} setValue={setPractisingLevel} options={Object.values(PractisingLevel)} />
-                        <PickerRow label="Smoking" value={smoking} setValue={setSmoking} options={Object.values(SmokingStatus)} />
-                        <PickerRow label="Drinking" value={drinking} setValue={setDrinking} options={Object.values(DrinkingStatus)} last />
+                        <TouchableOpacity style={styles.inputRow} onPress={() => setShowMaritalPicker(true)}>
+                            <Text style={styles.label}>Marital Status</Text>
+                            <Text style={styles.valueText}>
+                                {MARITAL_STATUS_DATA.find(m => m.value === maritalStatus)?.icon} {maritalStatus}
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity style={styles.inputRow} onPress={() => setShowSmokingPicker(true)}>
+                            <Text style={styles.label}>Smoking</Text>
+                            <Text style={styles.valueText}>
+                                {SMOKING_OPTIONS.find(s => s.value === smoking)?.icon} {smoking}
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity style={[styles.inputRow, {borderBottomWidth: 0}]} onPress={() => setShowDrinkingPicker(true)}>
+                            <Text style={styles.label}>Drinking</Text>
+                            <Text style={styles.valueText}>
+                                {DRINKING_OPTIONS.find(d => d.value === drinking)?.icon} {drinking}
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+
+                    <Text style={styles.sectionHeader}>INTERESTS ({selectedInterests.length}/10)</Text>
+                    <View style={styles.card}>
+                        <View style={styles.chipsContainer}>
+                            {INTERESTS_DATA.map((item) => {
+                                const isSelected = selectedInterests.includes(item.value);
+                                return (
+                                    <TouchableOpacity 
+                                        key={item.value} 
+                                        style={[styles.chip, isSelected && styles.chipSelected]}
+                                        onPress={() => toggleInterest(item.value)}
+                                    >
+                                        <Text style={styles.chipIcon}>{item.icon}</Text>
+                                        <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{item.label}</Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
+                    </View>
+
+                    <Text style={styles.sectionHeader}>LANGUAGES</Text>
+                    <View style={styles.card}>
+                        <View style={styles.chipsContainer}>
+                            {LANGUAGES_DATA.map((item) => {
+                                const isSelected = selectedLanguages.includes(item.value);
+                                return (
+                                    <TouchableOpacity 
+                                        key={item.value} 
+                                        style={[styles.chip, isSelected && styles.chipSelected]}
+                                        onPress={() => toggleLanguage(item.value)}
+                                    >
+                                        <Text style={styles.chipIcon}>{item.icon}</Text>
+                                        <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{item.label}</Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
                     </View>
 
                     <View style={{height: 100}} /> 
                 </ScrollView>
             </KeyboardAvoidingView>
 
-            <SmartPicker
-                visible={showNationalityPicker}
-                onClose={() => setShowNationalityPicker(false)}
-                title="Select Nationality"
-                items={COUNTRIES.map(c => ({ label: c.name, value: c.name, flag: c.flag }))}
-                selectedValue={nationality}
-                onSelect={setNationality}
-            />
+            <SmartPicker visible={showNationalityPicker} onClose={() => setShowNationalityPicker(false)} title="Select Nationality"
+                items={COUNTRIES.map(c => ({ label: c.name, value: c.name, flag: c.flag }))} selectedValue={nationality} onSelect={setNationality} />
+            <SmartPicker visible={showHeightPicker} onClose={() => setShowHeightPicker(false)} title="Select Height"
+                items={HEIGHT_OPTIONS.map(h => ({ label: h.label, value: h.value }))} selectedValue={height} onSelect={setHeight} />
+            <SmartPicker visible={showSkinTonePicker} onClose={() => setShowSkinTonePicker(false)} title="Skin Tone"
+                items={SKIN_TONE_DATA} selectedValue={skinTone} onSelect={setSkinTone} />
+            <SmartPicker visible={showMaritalPicker} onClose={() => setShowMaritalPicker(false)} title="Marital Status"
+                items={MARITAL_STATUS_DATA} selectedValue={maritalStatus} onSelect={setMaritalStatus} />
+            <SmartPicker visible={showEmploymentPicker} onClose={() => setShowEmploymentPicker(false)} title="Employment"
+                items={EMPLOYMENT_DATA} selectedValue={employment} onSelect={setEmployment} />
+            <SmartPicker visible={showSmokingPicker} onClose={() => setShowSmokingPicker(false)} title="Smoking"
+                items={SMOKING_OPTIONS} selectedValue={smoking} onSelect={setSmoking} />
+            <SmartPicker visible={showDrinkingPicker} onClose={() => setShowDrinkingPicker(false)} title="Drinking"
+                items={DRINKING_OPTIONS} selectedValue={drinking} onSelect={setDrinking} />
         </SafeAreaView>
     );
 };
-
-const InputGroup = ({ label, value, onChangeText, last }: any) => (
-    <View style={[styles.inputRow, last && { borderBottomWidth: 0 }]}>
-        <Text style={styles.label}>{label}</Text>
-        <TextInput 
-            style={styles.input} 
-            value={value} 
-            onChangeText={onChangeText} 
-            placeholder={`Enter ${label}`}
-        />
-    </View>
-);
-
-const PickerRow = ({ label, value, setValue, options, last }: any) => (
-    <View style={[styles.inputRow, last && { borderBottomWidth: 0 }, { paddingVertical: Platform.OS === 'ios' ? 14 : 0 }]}>
-        <Text style={styles.label}>{label}</Text>
-        <View style={{ flex: 1, alignItems: 'flex-end' }}>
-             {/* Simplified Picker for UI consistency - in production use a custom Modal Picker */}
-             <Picker 
-                selectedValue={value} 
-                onValueChange={setValue} 
-                style={{ width: 150, height: Platform.OS === 'ios' ? 100 : 50 }}
-                itemStyle={{ fontSize: 14 }}
-             >
-                {options.map((o: string) => <Picker.Item key={o} label={o} value={o} />)}
-             </Picker>
-        </View>
-    </View>
-);
 
 const styles = StyleSheet.create({
     container: {
@@ -167,10 +288,6 @@ const styles = StyleSheet.create({
     cancelBtn: {
         padding: 8,
     },
-    cancelText: {
-        fontSize: 16,
-        color: theme.colors.textSecondary,
-    },
     headerTitle: {
         fontSize: 17,
         fontWeight: '600',
@@ -189,7 +306,7 @@ const styles = StyleSheet.create({
     sectionHeader: {
         fontSize: 13,
         fontWeight: '600',
-        color: theme.colors.textLight,
+        color: theme.colors.textSecondary,
         marginBottom: 8,
         marginLeft: 16,
         marginTop: 16,
@@ -198,13 +315,13 @@ const styles = StyleSheet.create({
         backgroundColor: '#fff',
         borderRadius: 16,
         paddingHorizontal: 16,
-        ...theme.shadows.soft,
+        paddingVertical: 8,
     },
     inputRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingVertical: 16,
+        paddingVertical: 14,
         borderBottomWidth: 1,
         borderBottomColor: '#F5F5F5',
     },
@@ -212,7 +329,6 @@ const styles = StyleSheet.create({
         fontSize: 16,
         color: theme.colors.text,
         fontWeight: '500',
-        width: 120,
     },
     input: {
         flex: 1,
@@ -221,16 +337,55 @@ const styles = StyleSheet.create({
         textAlign: 'right',
     },
     bioInput: {
-        height: 120,
+        height: 100,
         fontSize: 16,
         color: theme.colors.text,
-        paddingVertical: 16,
+        paddingVertical: 12,
         textAlignVertical: 'top',
         lineHeight: 24,
+    },
+    charCount: {
+        textAlign: 'right',
+        color: theme.colors.textSecondary,
+        fontSize: 12,
+        paddingBottom: 8,
     },
     valueText: {
         fontSize: 16,
         color: theme.colors.primary,
         fontWeight: '600',
-    }
+    },
+    chipsContainer: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+        paddingVertical: 12,
+    },
+    chip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#F5F7FA',
+        borderWidth: 1,
+        borderColor: '#E0E0E0',
+        borderRadius: 20,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        gap: 6,
+    },
+    chipSelected: {
+        backgroundColor: theme.colors.primaryLight,
+        borderColor: theme.colors.primary,
+    },
+    chipIcon: {
+        fontSize: 16,
+    },
+    chipText: {
+        fontSize: 13,
+        color: theme.colors.text,
+        fontWeight: '500',
+    },
+    chipTextSelected: {
+        color: theme.colors.primary,
+        fontWeight: 'bold',
+    },
 });
