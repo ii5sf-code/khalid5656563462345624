@@ -1,12 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, StyleSheet, Dimensions, Image, TouchableOpacity, SafeAreaView, Animated, PanResponder, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, Image, TouchableOpacity, SafeAreaView, Animated, PanResponder, ActivityIndicator, Pressable } from 'react-native';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../../../shared/theme/theme';
 import { useAuthStore } from '../../auth/store/authStore';
 import { useDiscoverStore } from '../store/discoverStore';
 import { FilterModal } from '../components/FilterModal';
-import { COUNTRIES } from '../../../config/countries';
+import { COUNTRIES, HEALTH_STATUS_DATA, SKIN_TONE_DATA } from '../../../shared/types/user';
+import { router } from 'expo-router';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 120;
