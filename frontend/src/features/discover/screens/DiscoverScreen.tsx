@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
         paddingTop: 80,
         paddingBottom: 20,
         paddingHorizontal: 20,
-        backgroundColor: 'rgba(0,0,0,0.6)',
+        backgroundImage: 'linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.6) 50%, transparent 100%)',
     },
     topTags: {
         flexDirection: 'row',
