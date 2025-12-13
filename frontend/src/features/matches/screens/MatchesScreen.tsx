@@ -11,33 +11,41 @@ type TabType = 'matches' | 'liked' | 'likesMe';
 
 export const MatchesScreen = () => {
     const { user, token } = useAuthStore();
-    const [activeTab, setActiveTab] = useState<TabType>('matches');
+    const [activeTab, setActiveTab] = useState<TabType>('liked');
     const [matches, setMatches] = useState<any[]>([]);
     const [liked, setLiked] = useState<any[]>([]);
     const [likesMe, setLikesMe] = useState<any[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
 
-    const isPremium = user?.subscription_tier !== SubscriptionTier.BASIC || user?.is_trial;
+    const isPremium = true; // مؤقتاً للاختبار
 
     useEffect(() => {
-        fetchData();
-    }, [activeTab]);
+        if (token) {
+            fetchData();
+        }
+    }, [activeTab, token]);
 
     const fetchData = async () => {
-        if (!token) return;
+        if (!token) {
+            setLoading(false);
+            return;
+        }
         setLoading(true);
         try {
             if (activeTab === 'matches') {
                 const res = await api.get(`/matches?token=${token}`);
+                console.log('Matches response:', res.data);
                 setMatches(res.data || []);
             } else if (activeTab === 'liked') {
                 const res = await api.get(`/likes/sent?token=${token}`);
                 console.log('Liked response:', res.data);
-                setLiked(res.data?.users || res.data || []);
+                const users = res.data?.users || [];
+                setLiked(users);
             } else if (activeTab === 'likesMe') {
                 const res = await api.get(`/likes/received?token=${token}`);
                 console.log('Likes me response:', res.data);
-                setLikesMe(res.data?.users || res.data || []);
+                const users = res.data?.users || [];
+                setLikesMe(users);
             }
         } catch (e) {
             console.log('Error fetching data:', e);
