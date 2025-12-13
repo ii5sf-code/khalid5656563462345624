@@ -124,8 +124,8 @@ export const DiscoverScreen = () => {
                         <Text style={[styles.overlayText, { color: '#FF4458' }]}>NOPE</Text>
                     </Animated.View>
 
-                    {/* Gradient & Info Overlay */}
-                    <LinearGradient colors={['transparent', 'rgba(0,0,0,0.8)']} style={styles.infoGradient}>
+                    {/* Info Overlay - Bottom */}
+                    <View style={styles.infoOverlay}>
                         {/* Top Info Tags */}
                         <View style={styles.topTags}>
                             <View style={styles.tagPill}>
