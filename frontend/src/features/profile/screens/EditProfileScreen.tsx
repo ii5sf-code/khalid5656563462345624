@@ -87,6 +87,43 @@ export const EditProfileScreen = () => {
         }
     };
 
+    const pickImage = async () => {
+        const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permissionResult.granted) {
+            Alert.alert("Permission Required", "Please allow access to your photo library");
+            return;
+        }
+
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 0.7,
+            base64: true,
+        });
+
+        if (!result.canceled && result.assets[0]) {
+            setUploadingPhoto(true);
+            try {
+                const base64Image = `data:image/jpeg;base64,${result.assets[0].base64}`;
+                setPhotos([...photos, base64Image]);
+                // First photo becomes avatar
+                if (photos.length === 0) {
+                    await updateProfile({ avatar: base64Image });
+                }
+            } catch (e) {
+                Alert.alert("Error", "Failed to upload photo");
+            } finally {
+                setUploadingPhoto(false);
+            }
+        }
+    };
+
+    const removePhoto = (index: number) => {
+        const newPhotos = photos.filter((_, i) => i !== index);
+        setPhotos(newPhotos);
+    };
+
     const handleSave = async () => {
         setSaving(true);
         try {
