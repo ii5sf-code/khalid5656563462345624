@@ -42,7 +42,7 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
         }));
     };
 
-    const availableSects = localFilters.preferred_religions.length > 0 
+    const availableSects = localFilters.preferred_religions && localFilters.preferred_religions.length > 0 
         ? (RELIGION_SECT_MAP[localFilters.preferred_religions[0]] || []) 
         : [];
 
