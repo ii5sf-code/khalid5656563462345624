@@ -4,12 +4,12 @@ import { router } from 'expo-router';
 import { theme } from '../../../shared/theme/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../auth/store/authStore';
-import { Religion, Sect, MaritalStatus, PractisingLevel, SmokingStatus, DrinkingStatus, RELIGION_SECT_MAP } from '../../../shared/types/user';
+import { MaritalStatus, PractisingLevel, SmokingStatus, DrinkingStatus } from '../../../shared/types/user';
 import { Picker } from '@react-native-picker/picker';
 
 export const EditProfileScreen = () => {
     const user = useAuthStore(state => state.user);
-    const updateProfile = useAuthStore(state => state.updateProfile); // We need to add this to store
+    const updateProfile = useAuthStore(state => state.updateProfile);
     
     // Local State
     const [name, setName] = useState(user?.name || '');
@@ -31,7 +31,6 @@ export const EditProfileScreen = () => {
                 name, bio, city, country, marital_status: maritalStatus,
                 practising_level: practisingLevel, smoking, drinking
             });
-            Alert.alert("Success", "Profile updated!");
             router.back();
         } catch (e) {
             Alert.alert("Error", "Failed to update profile");
@@ -42,99 +41,111 @@ export const EditProfileScreen = () => {
 
     return (
         <SafeAreaView style={styles.container}>
+            {/* Header */}
             <View style={styles.header}>
-                <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-                    <Ionicons name="arrow-back" size={24} color="#000" />
+                <TouchableOpacity onPress={() => router.back()} style={styles.cancelBtn}>
+                    <Text style={styles.cancelText}>Cancel</Text>
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Edit Profile</Text>
-                <TouchableOpacity onPress={handleSave} disabled={saving}>
-                    <Text style={[styles.saveText, saving && {color: '#999'}]}>Save</Text>
+                <TouchableOpacity onPress={handleSave} disabled={saving} style={styles.saveBtn}>
+                    <Text style={styles.saveText}>{saving ? "..." : "Done"}</Text>
                 </TouchableOpacity>
             </View>
 
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{flex: 1}}>
                 <ScrollView contentContainerStyle={styles.content}>
                     
-                    {/* Basics Section */}
-                    <Text style={styles.sectionTitle}>Basics</Text>
-                    <View style={styles.section}>
-                        <Text style={styles.label}>Name</Text>
-                        <TextInput style={styles.input} value={name} onChangeText={setName} />
+                    <Text style={styles.sectionHeader}>BASIC INFO</Text>
+                    <View style={styles.card}>
+                        <InputGroup label="Name" value={name} onChangeText={setName} />
+                        <InputGroup label="City" value={city} onChangeText={setCity} />
+                        <InputGroup label="Country" value={country} onChangeText={setCountry} last />
+                    </View>
 
-                        <Text style={styles.label}>About Me</Text>
+                    <Text style={styles.sectionHeader}>ABOUT ME</Text>
+                    <View style={styles.card}>
                         <TextInput 
-                            style={[styles.input, styles.textArea]} 
+                            style={styles.bioInput} 
                             value={bio} 
                             onChangeText={setBio} 
                             multiline 
-                            placeholder="Write something about yourself..."
+                            placeholder="Write something nice..."
+                            placeholderTextColor="#ccc"
                         />
-
-                        <Text style={styles.label}>City</Text>
-                        <TextInput style={styles.input} value={city} onChangeText={setCity} />
-
-                        <Text style={styles.label}>Country</Text>
-                        <TextInput style={styles.input} value={country} onChangeText={setCountry} />
-                        
-                         <Text style={styles.label}>Marital Status</Text>
-                         <View style={styles.pickerContainer}>
-                            <Picker selectedValue={maritalStatus} onValueChange={setMaritalStatus}>
-                                {Object.values(MaritalStatus).map(s => <Picker.Item key={s} label={s} value={s} />)}
-                            </Picker>
-                        </View>
                     </View>
 
-                    {/* Faith & Lifestyle */}
-                    <Text style={styles.sectionTitle}>Faith & Lifestyle</Text>
-                    <View style={styles.section}>
-                        <Text style={styles.label}>Practising Level</Text>
-                         <View style={styles.pickerContainer}>
-                            <Picker selectedValue={practisingLevel} onValueChange={setPractisingLevel}>
-                                {Object.values(PractisingLevel).map(s => <Picker.Item key={s} label={s} value={s} />)}
-                            </Picker>
-                        </View>
-
-                        <Text style={styles.label}>Smoking</Text>
-                         <View style={styles.pickerContainer}>
-                            <Picker selectedValue={smoking} onValueChange={setSmoking}>
-                                {Object.values(SmokingStatus).map(s => <Picker.Item key={s} label={s} value={s} />)}
-                            </Picker>
-                        </View>
-
-                        <Text style={styles.label}>Drinking</Text>
-                         <View style={styles.pickerContainer}>
-                            <Picker selectedValue={drinking} onValueChange={setDrinking}>
-                                {Object.values(DrinkingStatus).map(s => <Picker.Item key={s} label={s} value={s} />)}
-                            </Picker>
-                        </View>
+                    <Text style={styles.sectionHeader}>LIFESTYLE</Text>
+                    <View style={styles.card}>
+                        <PickerRow label="Marital Status" value={maritalStatus} setValue={setMaritalStatus} options={Object.values(MaritalStatus)} />
+                        <PickerRow label="Faith Level" value={practisingLevel} setValue={setPractisingLevel} options={Object.values(PractisingLevel)} />
+                        <PickerRow label="Smoking" value={smoking} setValue={setSmoking} options={Object.values(SmokingStatus)} />
+                        <PickerRow label="Drinking" value={drinking} setValue={setDrinking} options={Object.values(DrinkingStatus)} last />
                     </View>
 
+                    <View style={{height: 100}} /> 
                 </ScrollView>
             </KeyboardAvoidingView>
         </SafeAreaView>
     );
 };
 
+const InputGroup = ({ label, value, onChangeText, last }: any) => (
+    <View style={[styles.inputRow, last && { borderBottomWidth: 0 }]}>
+        <Text style={styles.label}>{label}</Text>
+        <TextInput 
+            style={styles.input} 
+            value={value} 
+            onChangeText={onChangeText} 
+            placeholder={`Enter ${label}`}
+        />
+    </View>
+);
+
+const PickerRow = ({ label, value, setValue, options, last }: any) => (
+    <View style={[styles.inputRow, last && { borderBottomWidth: 0 }, { paddingVertical: Platform.OS === 'ios' ? 14 : 0 }]}>
+        <Text style={styles.label}>{label}</Text>
+        <View style={{ flex: 1, alignItems: 'flex-end' }}>
+             {/* Simplified Picker for UI consistency - in production use a custom Modal Picker */}
+             <Picker 
+                selectedValue={value} 
+                onValueChange={setValue} 
+                style={{ width: 150, height: Platform.OS === 'ios' ? 100 : 50 }}
+                itemStyle={{ fontSize: 14 }}
+             >
+                {options.map((o: string) => <Picker.Item key={o} label={o} value={o} />)}
+             </Picker>
+        </View>
+    </View>
+);
+
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: theme.colors.backgroundSecondary,
+        backgroundColor: '#F5F7FA',
     },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: theme.spacing.m,
-        backgroundColor: theme.colors.background,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        backgroundColor: '#fff',
         borderBottomWidth: 1,
-        borderBottomColor: theme.colors.border,
+        borderBottomColor: '#E0E0E0',
     },
-    backButton: {
-        padding: 4,
+    cancelBtn: {
+        padding: 8,
+    },
+    cancelText: {
+        fontSize: 16,
+        color: theme.colors.textSecondary,
     },
     headerTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
+        fontSize: 17,
+        fontWeight: '600',
+    },
+    saveBtn: {
+        padding: 8,
     },
     saveText: {
         fontSize: 16,
@@ -142,47 +153,48 @@ const styles = StyleSheet.create({
         color: theme.colors.primary,
     },
     content: {
-        padding: theme.spacing.m,
+        padding: 20,
     },
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: theme.colors.textSecondary,
-        marginTop: theme.spacing.l,
-        marginBottom: theme.spacing.s,
-        marginLeft: theme.spacing.s,
+    sectionHeader: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: theme.colors.textLight,
+        marginBottom: 8,
+        marginLeft: 16,
+        marginTop: 16,
     },
-    section: {
-        backgroundColor: theme.colors.background,
-        borderRadius: theme.borderRadius.l,
-        padding: theme.spacing.m,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.1,
-        shadowRadius: 2,
-        elevation: 2,
+    card: {
+        backgroundColor: '#fff',
+        borderRadius: 16,
+        paddingHorizontal: 16,
+        ...theme.shadows.soft,
+    },
+    inputRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingVertical: 16,
+        borderBottomWidth: 1,
+        borderBottomColor: '#F5F5F5',
     },
     label: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: theme.colors.textSecondary,
-        marginBottom: 6,
-        marginTop: 12,
+        fontSize: 16,
+        color: theme.colors.text,
+        fontWeight: '500',
+        width: 120,
     },
     input: {
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        borderRadius: theme.borderRadius.m,
-        padding: 10,
+        flex: 1,
         fontSize: 16,
+        color: theme.colors.text,
+        textAlign: 'right',
     },
-    textArea: {
-        height: 100,
+    bioInput: {
+        height: 120,
+        fontSize: 16,
+        color: theme.colors.text,
+        paddingVertical: 16,
         textAlignVertical: 'top',
-    },
-    pickerContainer: {
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        borderRadius: theme.borderRadius.m,
+        lineHeight: 24,
     },
 });

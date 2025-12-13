@@ -1,10 +1,43 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, SafeAreaView, Dimensions, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Dimensions, ActivityIndicator, Image } from 'react-native';
 import { useVoiceStore } from '../store/voiceStore';
 import { theme } from '../../../shared/theme/theme';
 import { Ionicons, MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, withSequence } from 'react-native-reanimated';
 
 const { width } = Dimensions.get('window');
+
+const PulseCircle = ({ delay = 0 }) => {
+    const scale = useSharedValue(1);
+    const opacity = useSharedValue(0.3);
+
+    useEffect(() => {
+        scale.value = withRepeat(
+            withSequence(
+                withTiming(1.5, { duration: 2000 }),
+                withTiming(1, { duration: 0 }) // Reset
+            ),
+            -1,
+            false
+        );
+        opacity.value = withRepeat(
+            withSequence(
+                withTiming(0, { duration: 2000 }),
+                withTiming(0.3, { duration: 0 }) // Reset
+            ),
+            -1,
+            false
+        );
+    }, []);
+
+    const style = useAnimatedStyle(() => ({
+        transform: [{ scale: scale.value }],
+        opacity: opacity.value,
+    }));
+
+    return <Animated.View style={[styles.pulse, style]} />;
+};
 
 export const VoiceMatchScreen = () => {
     const { status, partner, duration, startSearch, endCall, tick } = useVoiceStore();
@@ -28,22 +61,31 @@ export const VoiceMatchScreen = () => {
         return (
             <SafeAreaView style={styles.container}>
                 <View style={styles.content}>
-                    <View style={styles.iconContainer}>
-                        <Ionicons name="mic-circle" size={120} color={theme.colors.primary} />
+                    <View style={styles.heroSection}>
+                        <LinearGradient colors={[theme.colors.primary, '#FF758C']} style={styles.heroIconCircle}>
+                            <Ionicons name="mic" size={60} color="#fff" />
+                        </LinearGradient>
+                        <Text style={styles.title}>Voice Match</Text>
+                        <Text style={styles.subtitle}>
+                            Connect instantly with a random person. Audio only, pure conversation.
+                        </Text>
                     </View>
-                    <Text style={styles.title}>Voice Match</Text>
-                    <Text style={styles.subtitle}>
-                        Connect instantly with a random person based on your preferences. Audio only, no video.
-                    </Text>
                     
                     <View style={styles.rulesContainer}>
-                        <Rule icon="shield-checkmark" text="Be respectful" />
-                        <Rule icon="mic-off" text="No recording allowed" />
-                        <Rule icon="time" text="3 min quick chats" />
+                        <Rule icon="shield-checkmark-outline" title="Safe & Secure" text="Respectful environment" />
+                        <Rule icon="mic-off-outline" title="Private" text="No recording allowed" />
+                        <Rule icon="time-outline" title="Quick Chat" text="3 min introductions" />
                     </View>
 
                     <TouchableOpacity style={styles.startButton} onPress={startSearch}>
-                        <Text style={styles.startButtonText}>Start Voice Match</Text>
+                        <LinearGradient 
+                            colors={[theme.colors.primary, '#D91E48']}
+                            start={{x:0, y:0}} end={{x:1, y:0}}
+                            style={styles.gradientButton}
+                        >
+                            <Text style={styles.startButtonText}>Start Voice Match</Text>
+                            <Ionicons name="arrow-forward" size={24} color="#fff" />
+                        </LinearGradient>
                     </TouchableOpacity>
                 </View>
             </SafeAreaView>
@@ -52,236 +94,393 @@ export const VoiceMatchScreen = () => {
 
     if (status === 'searching') {
         return (
-            <View style={styles.centeredContainer}>
-                 <ActivityIndicator size="large" color={theme.colors.primary} style={{ transform: [{ scale: 1.5 }] }} />
-                 <Text style={styles.searchingText}>Searching for a match...</Text>
-                 <TouchableOpacity style={styles.cancelButton} onPress={endCall}>
-                     <Text style={styles.cancelText}>Cancel</Text>
-                 </TouchableOpacity>
-            </View>
-        );
-    }
-
-    if (status === 'connected' && partner) {
-        return (
-            <SafeAreaView style={[styles.container, styles.darkBg]}>
-                <View style={styles.callContent}>
-                     <Text style={styles.timer}>{formatTime(duration)}</Text>
-                     
-                     <View style={styles.partnerInfo}>
-                        <View style={styles.partnerAvatar}>
-                             <Text style={{fontSize: 60}}>👤</Text>
+            <SafeAreaView style={styles.container}>
+                <View style={styles.searchingContainer}>
+                    <View style={styles.pulseContainer}>
+                        <PulseCircle />
+                        <PulseCircle delay={1000} />
+                        <View style={styles.searchingAvatar}>
+                             <Text style={{fontSize: 40}}>👤</Text>
                         </View>
-                        <Text style={styles.partnerName}>{partner.name}, {partner.age}</Text>
-                        <Text style={styles.partnerLocation}>{partner.city}, {partner.country}</Text>
-                        
-                        <View style={styles.tagsRow}>
-                             <Tag text={partner.religion} />
-                             <Tag text={partner.sect} />
-                        </View>
-                     </View>
-
-                     <View style={styles.controls}>
-                          <TouchableOpacity style={styles.controlBtn} onPress={() => setMuted(!muted)}>
-                               <Ionicons name={muted ? "mic-off" : "mic"} size={32} color="#fff" />
-                          </TouchableOpacity>
-
-                          <TouchableOpacity style={[styles.controlBtn, styles.endBtn]} onPress={endCall}>
-                               <MaterialIcons name="call-end" size={36} color="#fff" />
-                          </TouchableOpacity>
-                          
-                          <TouchableOpacity style={[styles.controlBtn, {backgroundColor: '#4CAF50'}]}>
-                               <Ionicons name="heart" size={32} color="#fff" />
-                          </TouchableOpacity>
-                     </View>
+                    </View>
+                    
+                    <Text style={styles.searchingTitle}>Searching...</Text>
+                    <Text style={styles.searchingSubtitle}>Finding someone compatible</Text>
+                    
+                    <TouchableOpacity style={styles.cancelButton} onPress={endCall}>
+                        <Text style={styles.cancelText}>Cancel</Text>
+                    </TouchableOpacity>
                 </View>
             </SafeAreaView>
         );
     }
 
-    // Ended
-    return (
-        <View style={styles.centeredContainer}>
-            <Text style={styles.title}>Call Ended</Text>
-            <Text style={styles.subtitle}>How was your chat?</Text>
-            
-            <View style={{flexDirection: 'row', gap: 20, marginVertical: 30}}>
-                 <TouchableOpacity style={[styles.controlBtn, {backgroundColor: '#eee'}]}>
-                      <Ionicons name="thumbs-down" size={30} color="#666" />
-                 </TouchableOpacity>
-                 <TouchableOpacity style={[styles.controlBtn, {backgroundColor: '#4CAF50'}]}>
-                      <Ionicons name="thumbs-up" size={30} color="#fff" />
-                 </TouchableOpacity>
-            </View>
+    if (status === 'connected' && partner) {
+        return (
+            <View style={styles.connectedContainer}>
+                <LinearGradient colors={['#1F1F1F', '#0F0F0F']} style={styles.bgGradient} />
+                
+                <SafeAreaView style={styles.safeContent}>
+                    {/* Header */}
+                    <View style={styles.callHeader}>
+                        <View style={styles.timerBadge}>
+                            <View style={styles.recordingDot} />
+                            <Text style={styles.timerText}>{formatTime(duration)}</Text>
+                        </View>
+                    </View>
 
-            <TouchableOpacity style={styles.startButton} onPress={startSearch}>
-                <Text style={styles.startButtonText}>Find New Match</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity onPress={() => useVoiceStore.setState({status: 'idle'})} style={{marginTop: 20}}>
-                 <Text style={{color: theme.colors.textSecondary}}>Back to Home</Text>
-            </TouchableOpacity>
-        </View>
+                    {/* Main Content */}
+                    <View style={styles.partnerSection}>
+                        <View style={styles.partnerAvatarLarge}>
+                             <Text style={{fontSize: 80}}>👤</Text>
+                             <View style={styles.onlineIndicator} />
+                        </View>
+                        
+                        <Text style={styles.partnerName}>{partner.name}, {partner.age}</Text>
+                        <Text style={styles.partnerLocation}>
+                            <Ionicons name="location-sharp" size={14} color="#ccc" /> {partner.city}, {partner.country}
+                        </Text>
+                        
+                        <View style={styles.tagsRow}>
+                             <View style={styles.darkTag}><Text style={styles.darkTagText}>{partner.religion}</Text></View>
+                             <View style={styles.darkTag}><Text style={styles.darkTagText}>{partner.sect}</Text></View>
+                        </View>
+                    </View>
+
+                    {/* Controls */}
+                    <View style={styles.controlsSection}>
+                        <View style={styles.controlsRow}>
+                            <TouchableOpacity 
+                                style={[styles.controlBtn, muted && styles.controlBtnActive]} 
+                                onPress={() => setMuted(!muted)}
+                            >
+                                <Ionicons name={muted ? "mic-off" : "mic"} size={28} color="#fff" />
+                            </TouchableOpacity>
+
+                            <TouchableOpacity style={styles.endCallBtn} onPress={endCall}>
+                                <MaterialIcons name="call-end" size={36} color="#fff" />
+                            </TouchableOpacity>
+                            
+                            <TouchableOpacity style={[styles.controlBtn, styles.likeBtn]}>
+                                <Ionicons name="heart" size={28} color="#fff" />
+                            </TouchableOpacity>
+                        </View>
+                        <Text style={styles.controlsHint}>Swipe up to report</Text>
+                    </View>
+                </SafeAreaView>
+            </View>
+        );
+    }
+
+    // Ended State
+    return (
+        <SafeAreaView style={styles.container}>
+            <View style={styles.content}>
+                <View style={styles.endedIcon}>
+                    <Ionicons name="checkmark-circle" size={80} color="#4CAF50" />
+                </View>
+                <Text style={styles.title}>Call Ended</Text>
+                <Text style={styles.subtitle}>Hope you had a nice conversation!</Text>
+                
+                <TouchableOpacity style={styles.startButton} onPress={startSearch}>
+                    <LinearGradient 
+                        colors={[theme.colors.primary, '#D91E48']}
+                        style={styles.gradientButton}
+                    >
+                        <Text style={styles.startButtonText}>Find New Match</Text>
+                    </LinearGradient>
+                </TouchableOpacity>
+                
+                <TouchableOpacity onPress={() => useVoiceStore.setState({status: 'idle'})} style={{marginTop: 20}}>
+                     <Text style={styles.secondaryButtonText}>Back to Home</Text>
+                </TouchableOpacity>
+            </View>
+        </SafeAreaView>
     );
 };
 
-const Rule = ({icon, text}: {icon: any, text: string}) => (
-    <View style={styles.rule}>
-        <Ionicons name={icon} size={24} color={theme.colors.primary} />
-        <Text style={styles.ruleText}>{text}</Text>
-    </View>
-);
-
-const Tag = ({text}: {text: string}) => (
-    <View style={styles.tag}>
-        <Text style={styles.tagText}>{text}</Text>
+const Rule = ({icon, title, text}: {icon: any, title: string, text: string}) => (
+    <View style={styles.ruleItem}>
+        <View style={styles.ruleIcon}>
+            <Ionicons name={icon} size={24} color={theme.colors.primary} />
+        </View>
+        <View>
+            <Text style={styles.ruleTitle}>{title}</Text>
+            <Text style={styles.ruleDesc}>{text}</Text>
+        </View>
     </View>
 );
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: theme.colors.background,
-    },
-    darkBg: {
-        backgroundColor: '#1a1a1a',
+        backgroundColor: '#fff',
     },
     content: {
         flex: 1,
+        padding: 24,
         justifyContent: 'center',
         alignItems: 'center',
-        padding: 30,
     },
-    centeredContainer: {
-        flex: 1,
+    heroSection: {
+        alignItems: 'center',
+        marginBottom: 40,
+    },
+    heroIconCircle: {
+        width: 100,
+        height: 100,
+        borderRadius: 50,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: theme.colors.background,
-    },
-    iconContainer: {
-        marginBottom: 30,
+        marginBottom: 24,
+        ...theme.shadows.medium,
     },
     title: {
-        fontSize: 28,
-        fontWeight: 'bold',
-        marginBottom: 10,
-        color: theme.colors.text,
+        ...theme.typography.h1,
+        marginBottom: 12,
+        textAlign: 'center',
     },
     subtitle: {
-        fontSize: 16,
+        ...theme.typography.body,
         color: theme.colors.textSecondary,
         textAlign: 'center',
-        marginBottom: 40,
-        lineHeight: 24,
+        paddingHorizontal: 20,
     },
     rulesContainer: {
         width: '100%',
+        marginBottom: 40,
+        backgroundColor: '#F8F9FA',
+        padding: 20,
+        borderRadius: 20,
         gap: 20,
-        marginBottom: 50,
     },
-    rule: {
+    ruleItem: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 15,
-        backgroundColor: theme.colors.backgroundSecondary,
-        padding: 15,
-        borderRadius: 12,
+        gap: 16,
     },
-    ruleText: {
+    ruleIcon: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: '#FFEAF0',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    ruleTitle: {
         fontSize: 16,
-        fontWeight: '500',
+        fontWeight: '600',
+        color: theme.colors.text,
+    },
+    ruleDesc: {
+        fontSize: 14,
+        color: theme.colors.textSecondary,
     },
     startButton: {
         width: '100%',
-        backgroundColor: theme.colors.primary,
-        padding: 18,
+        ...theme.shadows.medium,
+    },
+    gradientButton: {
+        flexDirection: 'row',
+        paddingVertical: 18,
         borderRadius: 30,
+        justifyContent: 'center',
         alignItems: 'center',
+        gap: 10,
     },
     startButtonText: {
         color: '#fff',
         fontSize: 18,
         fontWeight: 'bold',
     },
-    searchingText: {
-        marginTop: 20,
-        fontSize: 18,
+    
+    // Searching
+    searchingContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    pulseContainer: {
+        width: 200,
+        height: 200,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginBottom: 40,
+    },
+    searchingAvatar: {
+        width: 80,
+        height: 80,
+        borderRadius: 40,
+        backgroundColor: '#eee',
+        justifyContent: 'center',
+        alignItems: 'center',
+        zIndex: 2,
+    },
+    pulse: {
+        position: 'absolute',
+        width: 120,
+        height: 120,
+        borderRadius: 60,
+        backgroundColor: theme.colors.primary,
+    },
+    searchingTitle: {
+        fontSize: 24,
+        fontWeight: 'bold',
+        marginBottom: 8,
+    },
+    searchingSubtitle: {
+        fontSize: 16,
         color: theme.colors.textSecondary,
     },
     cancelButton: {
-        marginTop: 40,
-        padding: 10,
+        marginTop: 60,
+        paddingHorizontal: 30,
+        paddingVertical: 12,
+        backgroundColor: '#F5F5F5',
+        borderRadius: 20,
     },
     cancelText: {
-        color: theme.colors.error,
-        fontSize: 16,
-    },
-    callContent: {
-        flex: 1,
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingVertical: 50,
-    },
-    timer: {
-        fontSize: 24,
-        color: '#fff',
+        color: theme.colors.text,
         fontWeight: '600',
     },
-    partnerInfo: {
+
+    // Connected
+    connectedContainer: {
+        flex: 1,
+    },
+    bgGradient: {
+        position: 'absolute',
+        left: 0, right: 0, top: 0, bottom: 0,
+    },
+    safeContent: {
+        flex: 1,
+        justifyContent: 'space-between',
+    },
+    callHeader: {
+        alignItems: 'center',
+        paddingTop: 20,
+    },
+    timerBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: 'rgba(255,255,255,0.1)',
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderRadius: 20,
+        gap: 8,
+    },
+    recordingDot: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+        backgroundColor: '#FF4D4D',
+    },
+    timerText: {
+        color: '#fff',
+        fontWeight: '600',
+        fontVariant: ['tabular-nums'],
+    },
+    partnerSection: {
         alignItems: 'center',
     },
-    partnerAvatar: {
-        width: 150,
-        height: 150,
-        borderRadius: 75,
+    partnerAvatarLarge: {
+        width: 160,
+        height: 160,
+        borderRadius: 80,
         backgroundColor: '#333',
         justifyContent: 'center',
         alignItems: 'center',
-        marginBottom: 20,
+        borderWidth: 4,
+        borderColor: 'rgba(255,255,255,0.1)',
+        marginBottom: 24,
+        position: 'relative',
+    },
+    onlineIndicator: {
+        position: 'absolute',
+        bottom: 10,
+        right: 10,
+        width: 24,
+        height: 24,
+        borderRadius: 12,
+        backgroundColor: '#4CAF50',
         borderWidth: 3,
-        borderColor: '#4CAF50', // Online indicator
+        borderColor: '#1F1F1F',
     },
     partnerName: {
-        fontSize: 28,
+        fontSize: 32,
         fontWeight: 'bold',
         color: '#fff',
-        marginBottom: 5,
+        marginBottom: 8,
     },
     partnerLocation: {
         fontSize: 16,
-        color: '#ccc',
-        marginBottom: 15,
+        color: '#aaa',
+        marginBottom: 20,
     },
     tagsRow: {
         flexDirection: 'row',
         gap: 10,
     },
-    tag: {
+    darkTag: {
         backgroundColor: 'rgba(255,255,255,0.1)',
         paddingHorizontal: 12,
         paddingVertical: 6,
-        borderRadius: 15,
+        borderRadius: 12,
     },
-    tagText: {
+    darkTagText: {
         color: '#fff',
+        fontSize: 14,
     },
-    controls: {
+    controlsSection: {
+        paddingBottom: 50,
+        paddingHorizontal: 30,
+        alignItems: 'center',
+    },
+    controlsRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 30,
+        justifyContent: 'space-between',
+        width: '100%',
+        marginBottom: 20,
     },
     controlBtn: {
         width: 60,
         height: 60,
         borderRadius: 30,
-        backgroundColor: 'rgba(255,255,255,0.2)',
+        backgroundColor: 'rgba(255,255,255,0.15)',
         justifyContent: 'center',
         alignItems: 'center',
     },
-    endBtn: {
+    controlBtnActive: {
+        backgroundColor: '#fff',
+    },
+    likeBtn: {
+        backgroundColor: '#00C853',
+    },
+    endCallBtn: {
         width: 80,
         height: 80,
         borderRadius: 40,
         backgroundColor: '#FF4D4D',
+        justifyContent: 'center',
+        alignItems: 'center',
+        elevation: 5,
+        shadowColor: '#FF4D4D',
+        shadowOffset: {width: 0, height: 4},
+        shadowOpacity: 0.3,
     },
+    controlsHint: {
+        color: 'rgba(255,255,255,0.4)',
+        fontSize: 12,
+    },
+    
+    // Ended
+    endedIcon: {
+        marginBottom: 20,
+    },
+    secondaryButtonText: {
+        fontSize: 16,
+        color: theme.colors.textSecondary,
+        fontWeight: '600',
+    }
 });

@@ -1,45 +1,51 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Platform, View } from 'react-native';
+import { Platform, View, StyleSheet } from 'react-native';
 import { Ionicons, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
 import { theme } from '../../shared/theme/theme';
+import { useLanguage } from '../../shared/i18n/LanguageContext';
 
 export default function TabLayout() {
+  const { t } = useLanguage();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: {
-          backgroundColor: theme.colors.background,
-          borderTopWidth: 1,
-          borderTopColor: theme.colors.border,
-          height: Platform.OS === 'ios' ? 88 : 60,
-          paddingBottom: Platform.OS === 'ios' ? 28 : 8,
-          paddingTop: 8,
-        },
+        tabBarStyle: styles.tabBar,
         tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: '#999',
-        tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: '500',
-        },
+        tabBarInactiveTintColor: theme.colors.textLight,
+        tabBarShowLabel: true,
+        tabBarLabelStyle: styles.tabLabel,
       }}>
       
       {/* 1. Discover */}
       <Tabs.Screen
         name="discover"
         options={{
-          title: 'Discover',
-          tabBarIcon: ({ color }) => <MaterialCommunityIcons name="cards-outline" size={28} color={color} />,
+          title: t('tab_discover'),
+          tabBarIcon: ({ color, focused }) => (
+            <MaterialCommunityIcons 
+              name={focused ? "cards" : "cards-outline"} 
+              size={26} 
+              color={color} 
+            />
+          ),
         }}
       />
       
-      {/* 2. Matches / Likes */}
+      {/* 2. Matches */}
       <Tabs.Screen
         name="matches"
         options={{
-          title: 'Matches',
-          tabBarIcon: ({ color }) => <Ionicons name="heart-outline" size={26} color={color} />,
+          title: t('tab_matches'),
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons 
+              name={focused ? "heart" : "heart-outline"} 
+              size={26} 
+              color={color} 
+            />
+          ),
         }}
       />
 
@@ -47,17 +53,13 @@ export default function TabLayout() {
       <Tabs.Screen
         name="voice"
         options={{
-          title: 'Voice',
-          tabBarIcon: ({ color, focused }) => (
-            <View style={{
-                backgroundColor: focused ? theme.colors.primary : '#eee',
-                width: 48, height: 48, borderRadius: 24,
-                justifyContent: 'center', alignItems: 'center',
-                marginTop: -10
-            }}>
-                <Ionicons name="mic" size={24} color={focused ? '#fff' : '#999'} />
+          title: t('tab_voice'),
+          tabBarIcon: ({ focused }) => (
+            <View style={[styles.voiceButton, focused && styles.voiceButtonActive]}>
+                <Ionicons name="mic" size={24} color="#fff" />
             </View>
           ),
+          tabBarLabelStyle: { display: 'none' }, // Hide label for center button
         }}
       />
 
@@ -65,8 +67,14 @@ export default function TabLayout() {
       <Tabs.Screen
         name="chat"
         options={{
-          title: 'Chat',
-          tabBarIcon: ({ color }) => <Ionicons name="chatbubble-outline" size={24} color={color} />,
+          title: t('tab_chat'),
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons 
+              name={focused ? "chatbubble" : "chatbubble-outline"} 
+              size={24} 
+              color={color} 
+            />
+          ),
         }}
       />
 
@@ -74,8 +82,14 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Menu',
-          tabBarIcon: ({ color }) => <Ionicons name="menu" size={24} color={color} />,
+          title: t('tab_menu'),
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons 
+              name={focused ? "person" : "person-outline"} 
+              size={24} 
+              color={color} 
+            />
+          ),
         }}
       />
       
@@ -86,3 +100,43 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  tabBar: {
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 0,
+    elevation: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    height: Platform.OS === 'ios' ? 88 : 65,
+    paddingBottom: Platform.OS === 'ios' ? 28 : 10,
+    paddingTop: 8,
+  },
+  tabLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  voiceButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: theme.colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: Platform.OS === 'ios' ? 30 : 40,
+    shadowColor: theme.colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+    borderWidth: 4,
+    borderColor: '#fff',
+  },
+  voiceButtonActive: {
+    backgroundColor: '#D91E48', // Darker shade
+    transform: [{ scale: 1.05 }],
+  }
+});

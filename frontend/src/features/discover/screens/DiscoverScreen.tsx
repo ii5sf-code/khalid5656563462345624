@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Image, Dimensions, TouchableOpacity, ActivityIndicator, Modal } from 'react-native';
+import { View, Text, StyleSheet, Image, Dimensions, TouchableOpacity, ActivityIndicator, Modal, Platform } from 'react-native';
 import { useDiscoverStore } from '../store/discoverStore';
 import { theme } from '../../../shared/theme/theme';
-import { Ionicons, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons, FontAwesome5, MaterialIcons } from '@expo/vector-icons';
 import { GestureHandlerRootView, PanGestureHandler } from 'react-native-gesture-handler';
-import Animated, { useAnimatedGestureHandler, useAnimatedStyle, useSharedValue, withSpring, runOnJS, interpolate, Extrapolate } from 'react-native-reanimated';
+import Animated, { useAnimatedGestureHandler, useAnimatedStyle, useSharedValue, withSpring, runOnJS, interpolate, Extrapolate, withTiming } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
 
 const { width, height } = Dimensions.get('window');
 
@@ -16,13 +17,13 @@ const Card = ({ user, onSwipe }: { user: any, onSwipe: (dir: 'left' | 'right') =
         onStart: () => {},
         onActive: (event) => {
             x.value = event.translationX;
-            rotation.value = event.translationX / 10;
+            rotation.value = event.translationX / 20;
         },
         onEnd: (event) => {
-            if (event.translationX > 150) {
+            if (event.translationX > 120) {
                 x.value = withSpring(500);
                 runOnJS(onSwipe)('right');
-            } else if (event.translationX < -150) {
+            } else if (event.translationX < -120) {
                 x.value = withSpring(-500);
                 runOnJS(onSwipe)('left');
             } else {
@@ -39,20 +40,19 @@ const Card = ({ user, onSwipe }: { user: any, onSwipe: (dir: 'left' | 'right') =
         };
     });
 
-    // Overlay Opacity
     const likeOpacityStyle = useAnimatedStyle(() => ({
-        opacity: interpolate(x.value, [0, 150], [0, 1], Extrapolate.CLAMP),
+        opacity: interpolate(x.value, [0, 100], [0, 1], Extrapolate.CLAMP),
     }));
 
     const nopeOpacityStyle = useAnimatedStyle(() => ({
-        opacity: interpolate(x.value, [-150, 0], [1, 0], Extrapolate.CLAMP),
+        opacity: interpolate(x.value, [-100, 0], [1, 0], Extrapolate.CLAMP),
     }));
 
     return (
         <PanGestureHandler onGestureEvent={gestureHandler}>
             <Animated.View style={[styles.card, animatedStyle]}>
-                {/* Image */}
-                <View style={styles.imageContainer}>
+                <View style={styles.cardInner}>
+                    {/* Image */}
                     {user.avatar || user.photos?.[0] ? (
                         <Image source={{ uri: user.avatar || user.photos[0] }} style={styles.image} />
                     ) : (
@@ -63,34 +63,40 @@ const Card = ({ user, onSwipe }: { user: any, onSwipe: (dir: 'left' | 'right') =
                     
                     {/* Overlays */}
                     <Animated.View style={[styles.overlay, styles.likeOverlay, likeOpacityStyle]}>
-                        <Text style={styles.overlayText}>LIKE</Text>
+                        <Text style={styles.likeText}>LIKE</Text>
                     </Animated.View>
                     <Animated.View style={[styles.overlay, styles.nopeOverlay, nopeOpacityStyle]}>
-                        <Text style={[styles.overlayText, {color: 'red', borderColor: 'red'}]}>NOPE</Text>
+                        <Text style={styles.nopeText}>NOPE</Text>
                     </Animated.View>
 
-                    {/* Info Gradient/Overlay */}
-                    <View style={styles.infoContainer}>
-                        <View style={styles.headerRow}>
-                            <Text style={styles.name}>{user.name}, {user.age}</Text>
-                            <Ionicons name="checkmark-circle" size={24} color="#2196F3" />
-                        </View>
-                        
-                        <View style={styles.locationRow}>
-                            <Ionicons name="location-sharp" size={16} color="#fff" />
-                            <Text style={styles.location}>{user.city}, {user.country}</Text>
-                        </View>
+                    {/* Gradient & Info */}
+                    <LinearGradient
+                        colors={['transparent', 'rgba(0,0,0,0.8)']}
+                        style={styles.gradient}
+                    >
+                        <View style={styles.infoContainer}>
+                            <View style={styles.headerRow}>
+                                <Text style={styles.name}>{user.name}</Text>
+                                <Text style={styles.age}>{user.age}</Text>
+                                <Ionicons name="checkmark-circle" size={20} color="#2196F3" style={{ marginLeft: 6 }} />
+                            </View>
+                            
+                            <View style={styles.locationRow}>
+                                <Ionicons name="location-sharp" size={14} color="#fff" />
+                                <Text style={styles.location}>{user.city}, {user.country}</Text>
+                            </View>
 
-                        <View style={styles.tagsRow}>
-                            <View style={styles.tag}>
-                                <FontAwesome5 name="moon" size={12} color="#fff" />
-                                <Text style={styles.tagText}>{user.religion}</Text>
-                            </View>
-                            <View style={styles.tag}>
-                                <Text style={styles.tagText}>{user.sect}</Text>
+                            <View style={styles.tagsRow}>
+                                <View style={styles.tag}>
+                                    <FontAwesome5 name="moon" size={10} color="#fff" />
+                                    <Text style={styles.tagText}>{user.religion}</Text>
+                                </View>
+                                <View style={styles.tag}>
+                                    <Text style={styles.tagText}>{user.sect}</Text>
+                                </View>
                             </View>
                         </View>
-                    </View>
+                    </LinearGradient>
                 </View>
             </Animated.View>
         </PanGestureHandler>
@@ -114,7 +120,7 @@ export const DiscoverScreen = () => {
         return (
             <View style={styles.centerContainer}>
                 <ActivityIndicator size="large" color={theme.colors.primary} />
-                <Text style={{marginTop: 10}}>Finding matches...</Text>
+                <Text style={styles.loadingText}>Finding people nearby...</Text>
             </View>
         );
     }
@@ -122,8 +128,11 @@ export const DiscoverScreen = () => {
     if (recommendations.length === 0) {
         return (
             <View style={styles.centerContainer}>
-                <Ionicons name="search" size={50} color="#ccc" />
-                <Text style={styles.emptyText}>No more profiles nearby.</Text>
+                <View style={styles.emptyIconCircle}>
+                    <Ionicons name="people" size={50} color={theme.colors.textLight} />
+                </View>
+                <Text style={styles.emptyTitle}>No more profiles</Text>
+                <Text style={styles.emptySubtitle}>Check back later or adjust your filters.</Text>
                 <TouchableOpacity onPress={fetchRecommendations} style={styles.refreshButton}>
                     <Text style={styles.refreshButtonText}>Refresh</Text>
                 </TouchableOpacity>
@@ -131,7 +140,6 @@ export const DiscoverScreen = () => {
         );
     }
 
-    // We only render the top card swipeable, and one below it as static backdrop
     const topCard = recommendations[0];
     const nextCard = recommendations.length > 1 ? recommendations[1] : null;
 
@@ -139,17 +147,19 @@ export const DiscoverScreen = () => {
         <GestureHandlerRootView style={styles.container}>
             {/* Header */}
             <View style={styles.header}>
-                <Image source={require('../../../assets/images/adaptive-icon.png')} style={{width: 30, height: 30}} resizeMode="contain" />
-                <Text style={styles.headerTitle}>HalalVoice</Text>
-                <TouchableOpacity>
-                    <Ionicons name="filter" size={24} color={theme.colors.text} />
+                <View style={styles.logoRow}>
+                    <Text style={styles.headerTitle}>Halal</Text>
+                    <Text style={[styles.headerTitle, {color: theme.colors.primary}]}>Voice</Text>
+                </View>
+                <TouchableOpacity style={styles.filterButton}>
+                    <Ionicons name="options-outline" size={24} color={theme.colors.text} />
                 </TouchableOpacity>
             </View>
 
             <View style={styles.deckContainer}>
                 {nextCard && (
                     <View style={[styles.card, styles.nextCard]}>
-                        <View style={styles.imageContainer}>
+                        <View style={styles.cardInner}>
                              {nextCard.avatar ? (
                                 <Image source={{ uri: nextCard.avatar }} style={styles.image} />
                             ) : (
@@ -157,9 +167,7 @@ export const DiscoverScreen = () => {
                                      <Text style={{fontSize: 80}}>👤</Text>
                                 </View>
                             )}
-                            <View style={styles.infoContainer}>
-                                <Text style={styles.name}>{nextCard.name}, {nextCard.age}</Text>
-                            </View>
+                            <LinearGradient colors={['transparent', 'rgba(0,0,0,0.5)']} style={styles.gradient} />
                         </View>
                     </View>
                 )}
@@ -176,38 +184,47 @@ export const DiscoverScreen = () => {
             {/* Controls */}
             <View style={styles.controls}>
                 <TouchableOpacity style={[styles.controlButton, styles.passButton]} onPress={() => handleSwipe('left')}>
-                    <Ionicons name="close" size={30} color="#FF4D4D" />
+                    <Ionicons name="close" size={32} color="#FF4D4D" />
                 </TouchableOpacity>
+                
                 <TouchableOpacity style={[styles.controlButton, styles.superButton]}>
-                    <Ionicons name="star" size={24} color="#2196F3" />
+                    <Ionicons name="star" size={22} color="#fff" />
                 </TouchableOpacity>
+                
                 <TouchableOpacity style={[styles.controlButton, styles.likeButton]} onPress={() => handleSwipe('right')}>
-                    <Ionicons name="heart" size={30} color="#4CAF50" />
+                    <Ionicons name="heart" size={32} color="#00C853" />
                 </TouchableOpacity>
             </View>
 
             {/* Match Modal */}
-            <Modal visible={!!match} transparent animationType="slide">
+            <Modal visible={!!match} transparent animationType="fade">
                 <View style={styles.matchModal}>
-                    <Text style={styles.matchTitle}>It's a Match!</Text>
-                    <Text style={styles.matchSubtitle}>You and {match?.name} liked each other.</Text>
-                    
-                    <View style={styles.matchAvatars}>
-                        <View style={styles.matchAvatar}>
-                             <Text style={{fontSize: 40}}>👤</Text>
+                    <View style={styles.matchContent}>
+                        <View style={styles.matchHeader}>
+                            <Text style={styles.matchTitle}>It's a Match!</Text>
+                            <Text style={styles.matchSubtitle}>You and {match?.name} like each other</Text>
                         </View>
-                        <View style={styles.matchAvatar}>
-                             <Text style={{fontSize: 40}}>{match?.name?.[0]}</Text>
+                        
+                        <View style={styles.matchAvatars}>
+                            <View style={[styles.matchAvatar, { transform: [{ rotate: '-10deg' }, { translateX: 20 }] }]}>
+                                <Text style={{fontSize: 40}}>👤</Text>
+                            </View>
+                            <View style={[styles.matchAvatar, { transform: [{ rotate: '10deg' }, { translateX: -20 }], zIndex: -1 }]}>
+                                <Text style={{fontSize: 40}}>{match?.name?.[0]}</Text>
+                            </View>
+                        </View>
+
+                        <View style={styles.matchActions}>
+                            <TouchableOpacity style={styles.messageButton} onPress={clearMatch}>
+                                <Ionicons name="chatbubble-ellipses" size={20} color="#fff" style={{marginRight: 8}} />
+                                <Text style={styles.messageButtonText}>Start Chatting</Text>
+                            </TouchableOpacity>
+                            
+                            <TouchableOpacity style={styles.keepSwipingButton} onPress={clearMatch}>
+                                <Text style={styles.keepSwipingText}>Keep Swiping</Text>
+                            </TouchableOpacity>
                         </View>
                     </View>
-
-                    <TouchableOpacity style={styles.messageButton} onPress={clearMatch}>
-                        <Text style={styles.messageButtonText}>Send a Message</Text>
-                    </TouchableOpacity>
-                    
-                    <TouchableOpacity style={styles.keepSwipingButton} onPress={clearMatch}>
-                        <Text style={styles.keepSwipingText}>Keep Swiping</Text>
-                    </TouchableOpacity>
                 </View>
             </Modal>
         </GestureHandlerRootView>
@@ -217,51 +234,62 @@ export const DiscoverScreen = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: theme.colors.background,
+        backgroundColor: '#F5F7FA', // Slightly gray background
     },
     centerContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
+        padding: 20,
     },
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: 16,
+        paddingHorizontal: 20,
+        paddingTop: Platform.OS === 'android' ? 40 : 10,
+        paddingBottom: 10,
+        backgroundColor: '#F5F7FA',
+    },
+    logoRow: {
+        flexDirection: 'row',
     },
     headerTitle: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        color: theme.colors.primary,
+        fontSize: 22,
+        fontWeight: '800',
+        color: theme.colors.text,
+        letterSpacing: -0.5,
+    },
+    filterButton: {
+        padding: 8,
+        backgroundColor: '#fff',
+        borderRadius: 12,
+        ...theme.shadows.soft,
     },
     deckContainer: {
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        position: 'relative',
+        marginVertical: 10,
     },
     card: {
-        width: width * 0.9,
-        height: height * 0.65,
-        borderRadius: 20,
-        backgroundColor: '#fff',
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 5,
+        width: width * 0.92,
+        height: '100%',
+        maxHeight: height * 0.7,
+        borderRadius: 24,
+        ...theme.shadows.medium,
         position: 'absolute',
     },
-    nextCard: {
-        transform: [{ scale: 0.95 }, { translateY: 10 }],
-        zIndex: -1,
-    },
-    imageContainer: {
+    cardInner: {
         flex: 1,
-        borderRadius: 20,
+        borderRadius: 24,
         overflow: 'hidden',
-        position: 'relative',
+        backgroundColor: '#fff',
+    },
+    nextCard: {
+        transform: [{ scale: 0.96 }, { translateY: 12 }],
+        zIndex: -1,
+        opacity: 0.8,
     },
     image: {
         width: '100%',
@@ -269,37 +297,48 @@ const styles = StyleSheet.create({
         resizeMode: 'cover',
     },
     placeholder: {
-        backgroundColor: '#eee',
+        backgroundColor: '#E0E0E0',
         justifyContent: 'center',
         alignItems: 'center',
     },
-    infoContainer: {
+    gradient: {
         position: 'absolute',
-        bottom: 0,
         left: 0,
         right: 0,
+        bottom: 0,
+        height: 250,
+        justifyContent: 'flex-end',
         padding: 20,
-        backgroundColor: 'rgba(0,0,0,0.5)',
+    },
+    infoContainer: {
+        marginBottom: 10,
     },
     headerRow: {
         flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
+        alignItems: 'baseline',
     },
     name: {
-        fontSize: 28,
-        fontWeight: 'bold',
+        fontSize: 32,
+        fontWeight: '800',
+        color: '#fff',
+        marginRight: 8,
+    },
+    age: {
+        fontSize: 26,
+        fontWeight: '400',
         color: '#fff',
     },
     locationRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 4,
         marginTop: 4,
+        opacity: 0.9,
     },
     location: {
         color: '#fff',
         fontSize: 16,
+        fontWeight: '500',
+        marginLeft: 4,
     },
     tagsRow: {
         flexDirection: 'row',
@@ -309,80 +348,68 @@ const styles = StyleSheet.create({
     tag: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(0,0,0,0.6)',
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 12,
+        backgroundColor: 'rgba(255,255,255,0.2)',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.3)',
         gap: 6,
     },
     tagText: {
         color: '#fff',
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: '600',
     },
-    emptyText: {
-        fontSize: 18,
-        color: '#666',
-        marginTop: 20,
-    },
-    refreshButton: {
-        marginTop: 20,
-        padding: 10,
-        backgroundColor: theme.colors.primary,
-        borderRadius: 20,
-    },
-    refreshButtonText: {
-        color: '#fff',
-        fontWeight: 'bold',
-    },
+    
+    // Controls
     controls: {
         flexDirection: 'row',
         justifyContent: 'center',
         alignItems: 'center',
-        paddingBottom: 30,
-        gap: 20,
+        paddingBottom: Platform.OS === 'ios' ? 20 : 30,
+        paddingTop: 10,
+        gap: 25,
     },
     controlButton: {
-        width: 60,
-        height: 60,
-        borderRadius: 30,
+        width: 64,
+        height: 64,
+        borderRadius: 32,
         justifyContent: 'center',
         alignItems: 'center',
         backgroundColor: '#fff',
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 3,
+        ...theme.shadows.medium,
     },
     passButton: {
         borderWidth: 1,
-        borderColor: '#FF4D4D',
+        borderColor: '#FFEAEA',
     },
     likeButton: {
         borderWidth: 1,
-        borderColor: '#4CAF50',
+        borderColor: '#E8F5E9',
     },
     superButton: {
-        width: 45,
-        height: 45,
-        borderRadius: 25,
-        borderWidth: 1,
-        borderColor: '#2196F3',
-        marginTop: 10, // Slight offset
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        backgroundColor: '#2196F3',
+        marginTop: 10,
+        elevation: 6,
     },
+    
+    // Overlays
     overlay: {
         position: 'absolute',
-        top: 40,
+        top: 50,
         paddingHorizontal: 20,
-        paddingVertical: 5,
-        borderWidth: 3,
-        borderRadius: 8,
+        paddingVertical: 8,
+        borderWidth: 4,
+        borderRadius: 12,
         zIndex: 10,
     },
     likeOverlay: {
         left: 40,
-        borderColor: '#4CAF50',
+        borderColor: '#00C853',
         transform: [{ rotate: '-15deg' }],
     },
     nopeOverlay: {
@@ -390,53 +417,123 @@ const styles = StyleSheet.create({
         borderColor: '#FF4D4D',
         transform: [{ rotate: '15deg' }],
     },
-    overlayText: {
+    likeText: {
         fontSize: 32,
-        fontWeight: 'bold',
-        color: '#4CAF50',
+        fontWeight: '900',
+        color: '#00C853',
+        letterSpacing: 2,
     },
-    // Match Modal
-    matchModal: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.9)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 20,
+    nopeText: {
+        fontSize: 32,
+        fontWeight: '900',
+        color: '#FF4D4D',
+        letterSpacing: 2,
     },
-    matchTitle: {
-        fontSize: 40,
-        fontWeight: 'bold',
-        color: '#4CAF50', // Or a nice gradient
-        marginBottom: 10,
-        fontStyle: 'italic',
-    },
-    matchSubtitle: {
-        color: '#fff',
-        fontSize: 16,
-        marginBottom: 40,
-    },
-    matchAvatars: {
-        flexDirection: 'row',
-        gap: 20,
-        marginBottom: 50,
-    },
-    matchAvatar: {
+
+    // Empty State
+    emptyIconCircle: {
         width: 100,
         height: 100,
         borderRadius: 50,
         backgroundColor: '#fff',
         justifyContent: 'center',
         alignItems: 'center',
-        borderWidth: 2,
+        marginBottom: 20,
+        ...theme.shadows.soft,
+    },
+    loadingText: {
+        marginTop: 16,
+        fontSize: 16,
+        color: theme.colors.textSecondary,
+        fontWeight: '500',
+    },
+    emptyTitle: {
+        fontSize: 22,
+        fontWeight: 'bold',
+        color: theme.colors.text,
+        marginBottom: 8,
+    },
+    emptySubtitle: {
+        fontSize: 16,
+        color: theme.colors.textSecondary,
+        textAlign: 'center',
+        marginBottom: 24,
+    },
+    refreshButton: {
+        paddingHorizontal: 32,
+        paddingVertical: 14,
+        backgroundColor: theme.colors.primary,
+        borderRadius: 30,
+        ...theme.shadows.soft,
+    },
+    refreshButtonText: {
+        color: '#fff',
+        fontWeight: '700',
+        fontSize: 16,
+    },
+
+    // Match Modal
+    matchModal: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.85)',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    matchContent: {
+        width: '100%',
+        alignItems: 'center',
+        padding: 30,
+    },
+    matchHeader: {
+        alignItems: 'center',
+        marginBottom: 40,
+    },
+    matchTitle: {
+        fontSize: 42,
+        fontWeight: '900',
+        color: '#FFFFFF',
+        fontStyle: 'italic',
+        textShadowColor: theme.colors.primary,
+        textShadowOffset: { width: 0, height: 2 },
+        textShadowRadius: 10,
+    },
+    matchSubtitle: {
+        color: '#FFF',
+        fontSize: 16,
+        marginTop: 8,
+        fontWeight: '500',
+    },
+    matchAvatars: {
+        flexDirection: 'row',
+        height: 150,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 60,
+    },
+    matchAvatar: {
+        width: 120,
+        height: 120,
+        borderRadius: 60,
+        backgroundColor: '#fff',
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 4,
         borderColor: '#fff',
+        overflow: 'hidden',
+    },
+    matchActions: {
+        width: '100%',
+        gap: 16,
     },
     messageButton: {
+        flexDirection: 'row',
         backgroundColor: theme.colors.primary,
         width: '100%',
-        padding: 16,
+        paddingVertical: 18,
         borderRadius: 30,
+        justifyContent: 'center',
         alignItems: 'center',
-        marginBottom: 16,
+        ...theme.shadows.medium,
     },
     messageButtonText: {
         color: '#fff',
@@ -444,10 +541,12 @@ const styles = StyleSheet.create({
         fontSize: 18,
     },
     keepSwipingButton: {
-        padding: 10,
+        paddingVertical: 12,
+        alignItems: 'center',
     },
     keepSwipingText: {
         color: '#fff',
         fontSize: 16,
+        fontWeight: '600',
     },
 });
