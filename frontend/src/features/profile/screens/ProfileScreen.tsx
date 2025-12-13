@@ -6,6 +6,7 @@ import { useAuthStore } from '../../auth/store/authStore';
 import { router } from 'expo-router';
 import { useLanguage } from '../../../shared/i18n/LanguageContext';
 import { LinearGradient } from 'expo-linear-gradient';
+import { COUNTRIES, SubscriptionTier } from '../../../shared/types/user';
 
 const { width } = Dimensions.get('window');
 
@@ -15,6 +16,12 @@ export const ProfileScreen = () => {
 
   const alignStyle = { flexDirection: isRTL ? 'row-reverse' : 'row' } as const;
   const textAlignStyle = { textAlign: isRTL ? 'right' : 'left' } as const;
+
+  // Get flag
+  const countryObj = COUNTRIES.find(c => c.label === user?.country || c.value === user?.country);
+  const flag = countryObj?.flag || "🌍";
+
+  const isPremium = user?.subscription_tier !== SubscriptionTier.BASIC;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -33,20 +40,24 @@ export const ProfileScreen = () => {
                 
                 {/* Gradient Overlay */}
                 <LinearGradient
-                    colors={['transparent', 'rgba(0,0,0,0.7)']}
+                    colors={['transparent', 'rgba(0,0,0,0.8)']}
                     style={styles.gradient}
                 >
                     <View style={[styles.headerInfo, { alignItems: isRTL ? 'flex-end' : 'flex-start' }]}>
-                        <Text style={styles.name}>{user?.name}, {user?.age}</Text>
+                        <View style={[styles.nameRow, alignStyle]}>
+                            <Text style={styles.name}>{user?.name}, {user?.age}</Text>
+                            {isPremium && <Ionicons name="star" size={24} color="#FFD700" style={{marginLeft: 8}} />}
+                        </View>
+                        
                         <View style={[styles.locationRow, alignStyle]}>
-                             <Ionicons name="location-sharp" size={16} color="rgba(255,255,255,0.9)" />
+                             <Text style={styles.flag}>{flag}</Text>
                              <Text style={styles.location}>{user?.city}, {user?.country}</Text>
                         </View>
                     </View>
                 </LinearGradient>
             </View>
             
-            {/* Floating Action Button for Edit */}
+            {/* FAB */}
             <TouchableOpacity style={styles.fab} onPress={() => router.push('/profile/edit')}>
                 <MaterialIcons name="edit" size={24} color="#fff" />
             </TouchableOpacity>
@@ -55,6 +66,21 @@ export const ProfileScreen = () => {
         {/* Content */}
         <View style={styles.contentBody}>
             
+            {/* Trial / Subscription Banner */}
+            {(user?.is_trial || isPremium) && (
+                <TouchableOpacity onPress={() => router.push('/subscription')}>
+                    <LinearGradient colors={['#FF9800', '#F57C00']} style={styles.premiumBanner}>
+                        <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
+                            <Ionicons name="diamond" size={24} color="#fff" />
+                            <Text style={styles.premiumText}>
+                                {user?.is_trial ? "Free Trial Active" : `${user?.subscription_tier} Member`}
+                            </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={20} color="#fff" />
+                    </LinearGradient>
+                </TouchableOpacity>
+            )}
+
             {/* Bio */}
             {user?.bio && (
                 <View style={styles.section}>
@@ -76,6 +102,7 @@ export const ProfileScreen = () => {
                     <Chip text={user?.religion} />
                     <Chip text={user?.sect} />
                     <Chip text={user?.practising_level} variant="outline" />
+                    {user?.prayer_frequency && <Chip text={`Praying: ${user?.prayer_frequency}`} variant="outline" />}
                 </View>
             </View>
 
@@ -94,6 +121,12 @@ export const ProfileScreen = () => {
 
             {/* Menu Links */}
             <View style={styles.menuContainer}>
+                <MenuLink 
+                    icon="card-outline" 
+                    label="Subscription" 
+                    onPress={() => router.push('/subscription')} 
+                    isRTL={isRTL} 
+                />
                 <MenuLink 
                     icon="settings-outline" 
                     label={t('settings')} 
@@ -183,11 +216,14 @@ const styles = StyleSheet.create({
   headerInfo: {
       marginBottom: 10,
   },
+  nameRow: {
+      alignItems: 'center',
+      marginBottom: 4,
+  },
   name: {
       fontSize: 32,
       fontWeight: 'bold',
       color: '#fff',
-      marginBottom: 4,
       textShadowColor: 'rgba(0,0,0,0.3)',
       textShadowOffset: {width: 0, height: 1},
       textShadowRadius: 4,
@@ -195,6 +231,9 @@ const styles = StyleSheet.create({
   locationRow: {
       alignItems: 'center',
       gap: 6,
+  },
+  flag: {
+      fontSize: 20,
   },
   location: {
       fontSize: 16,
@@ -222,6 +261,19 @@ const styles = StyleSheet.create({
   contentBody: {
       paddingHorizontal: 20,
       paddingTop: 10,
+  },
+  premiumBanner: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: 16,
+      borderRadius: 12,
+      marginBottom: 24,
+  },
+  premiumText: {
+      color: '#fff',
+      fontWeight: 'bold',
+      fontSize: 16,
   },
   section: {
       marginBottom: 30,

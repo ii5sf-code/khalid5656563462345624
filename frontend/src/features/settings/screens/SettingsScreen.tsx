@@ -18,7 +18,6 @@ export const SettingsScreen = () => {
     const toggleLanguage = () => {
         const newLang = language === 'en' ? 'ar' : 'en';
         setLanguage(newLang);
-        // Alert.alert("Language Changed", "Please restart the app for full RTL layout changes.");
     };
 
     const alignStyle = { flexDirection: isRTL ? 'row-reverse' : 'row' } as const;
@@ -44,6 +43,11 @@ export const SettingsScreen = () => {
                          <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={20} color="#ccc" />
                     </TouchableOpacity>
                     
+                    <TouchableOpacity style={[styles.row, alignStyle]} onPress={() => router.push('/subscription')}>
+                         <Text style={styles.rowText}>Manage Subscription</Text>
+                         <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={20} color="#ccc" />
+                    </TouchableOpacity>
+
                     <View style={[styles.row, alignStyle]}>
                          <Text style={styles.rowText}>{t('language')} ({language.toUpperCase()})</Text>
                          <Switch 
