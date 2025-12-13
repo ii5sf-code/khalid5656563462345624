@@ -91,6 +91,15 @@ export const DiscoverScreen = () => {
     }
 
     const countryFlag = COUNTRIES.find(c => c.name === currentProfile.country)?.flag || '🌍';
+    const healthIcon = HEALTH_STATUS_DATA.find(h => h.value === currentProfile.health_status)?.icon || '';
+    const skinIcon = SKIN_TONE_DATA.find(s => s.value === currentProfile.skin_tone)?.icon || '';
+
+    const openProfile = () => {
+        router.push({
+            pathname: '/profile-view',
+            params: { user: JSON.stringify(currentProfile) }
+        });
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -108,11 +117,13 @@ export const DiscoverScreen = () => {
                     style={[styles.card, { transform: [{ translateX: position.x }, { translateY: position.y }, { rotate: cardRotate }] }]}
                     {...panResponder.panHandlers}
                 >
-                    {/* Full Screen Image */}
-                    <Image
-                        source={{ uri: currentProfile.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentProfile.name)}&size=600&background=random` }}
-                        style={styles.cardImage}
-                    />
+                    {/* Pressable Image to open profile */}
+                    <Pressable onPress={openProfile} style={styles.cardImageWrapper}>
+                        <Image
+                            source={{ uri: currentProfile.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentProfile.name)}&size=600&background=random` }}
+                            style={styles.cardImage}
+                        />
+                    </Pressable>
 
                     {/* LIKE Overlay */}
                     <Animated.View style={[styles.overlayLabel, styles.likeLabel, { opacity: likeOpacity }]}>
