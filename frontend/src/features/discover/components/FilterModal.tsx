@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Slider as 
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../../shared/theme/theme';
 import { SmartPicker } from '../../../shared/components/SmartPicker';
-import { RELIGION_DATA, RELIGION_SECT_MAP, Preferences, Religion } from '../../../shared/types/user';
+import { RELIGION_DATA, RELIGION_SECT_MAP, Preferences, Religion, MARITAL_STATUS_DATA } from '../../../shared/types/user';
 import { COUNTRIES } from '../../../config/countries';
 import Slider from '@react-native-community/slider';
 
@@ -21,10 +21,13 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
     const defaultFilters: Preferences = {
         age_min: 18,
         age_max: 50,
+        height_min: 140,
+        height_max: 200,
         preferred_religions: [],
         preferred_sects: [],
         preferred_countries: [],
-        preferred_nationalities: []
+        preferred_nationalities: [],
+        preferred_marital_status: []
     };
     
     const [localFilters, setLocalFilters] = useState<Preferences>({
@@ -37,10 +40,15 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
     const [showSectPicker, setShowSectPicker] = useState(false);
     const [showCountryPicker, setShowCountryPicker] = useState(false);
     const [showNationalityPicker, setShowNationalityPicker] = useState(false);
+    const [showMaritalPicker, setShowMaritalPicker] = useState(false);
 
     const handleApply = () => {
         onApply(localFilters);
         onClose();
+    };
+
+    const handleReset = () => {
+        setLocalFilters(defaultFilters);
     };
 
     const updateFilter = (key: keyof Preferences, value: any) => {
@@ -65,11 +73,11 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
                 {/* Header */}
                 <View style={styles.header}>
                     <TouchableOpacity onPress={onClose}>
-                        <Text style={styles.closeText}>Cancel</Text>
+                        <Text style={styles.closeText}>إلغاء</Text>
                     </TouchableOpacity>
-                    <Text style={styles.headerTitle}>Filters</Text>
+                    <Text style={styles.headerTitle}>الفلاتر</Text>
                     <TouchableOpacity onPress={handleApply}>
-                        <Text style={styles.applyText}>Apply</Text>
+                        <Text style={styles.applyText}>تطبيق</Text>
                     </TouchableOpacity>
                 </View>
 
@@ -77,42 +85,88 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
                     
                     {/* Age Range */}
                     <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>Age Range</Text>
-                        <Text style={styles.rangeText}>{localFilters.age_min} - {localFilters.age_max}</Text>
+                        <Text style={styles.sectionTitle}>العمر</Text>
+                        <Text style={styles.rangeText}>{localFilters.age_min} - {localFilters.age_max} سنة</Text>
                         <View style={styles.sliderContainer}>
-                            <Text style={styles.sliderLabel}>Min: {localFilters.age_min}</Text>
+                            <Text style={styles.sliderLabel}>من: {localFilters.age_min}</Text>
                             <Slider
                                 style={{flex: 1}}
                                 minimumValue={18}
                                 maximumValue={60}
                                 step={1}
                                 value={localFilters.age_min}
-                                onValueChange={(val) => updateFilter('age_min', val)}
+                                onValueChange={(val) => updateFilter('age_min', Math.round(val))}
                                 minimumTrackTintColor={theme.colors.primary}
                             />
                         </View>
                         <View style={styles.sliderContainer}>
-                            <Text style={styles.sliderLabel}>Max: {localFilters.age_max}</Text>
+                            <Text style={styles.sliderLabel}>إلى: {localFilters.age_max}</Text>
                             <Slider
                                 style={{flex: 1}}
                                 minimumValue={18}
                                 maximumValue={100}
                                 step={1}
                                 value={localFilters.age_max}
-                                onValueChange={(val) => updateFilter('age_max', val)}
+                                onValueChange={(val) => updateFilter('age_max', Math.round(val))}
                                 minimumTrackTintColor={theme.colors.primary}
                             />
                         </View>
                     </View>
 
-                    {/* Religion */}
+                    {/* Height Range */}
                     <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>Faith</Text>
-                        <TouchableOpacity style={styles.pickerButton} onPress={() => setShowReligionPicker(true)}>
-                            <Text style={styles.label}>Religion</Text>
+                        <Text style={styles.sectionTitle}>الطول</Text>
+                        <Text style={styles.rangeText}>{localFilters.height_min || 140} - {localFilters.height_max || 200} سم</Text>
+                        <View style={styles.sliderContainer}>
+                            <Text style={styles.sliderLabel}>من: {localFilters.height_min || 140}</Text>
+                            <Slider
+                                style={{flex: 1}}
+                                minimumValue={140}
+                                maximumValue={220}
+                                step={1}
+                                value={localFilters.height_min || 140}
+                                onValueChange={(val) => updateFilter('height_min', Math.round(val))}
+                                minimumTrackTintColor={theme.colors.primary}
+                            />
+                        </View>
+                        <View style={styles.sliderContainer}>
+                            <Text style={styles.sliderLabel}>إلى: {localFilters.height_max || 200}</Text>
+                            <Slider
+                                style={{flex: 1}}
+                                minimumValue={140}
+                                maximumValue={220}
+                                step={1}
+                                value={localFilters.height_max || 200}
+                                onValueChange={(val) => updateFilter('height_max', Math.round(val))}
+                                minimumTrackTintColor={theme.colors.primary}
+                            />
+                        </View>
+                    </View>
+
+                    {/* Marital Status */}
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>الحالة الاجتماعية</Text>
+                        <TouchableOpacity style={styles.pickerButton} onPress={() => setShowMaritalPicker(true)}>
+                            <Text style={styles.label}>الحالة</Text>
                             <View style={styles.valueRow}>
                                 <Text style={styles.value}>
-                                    {localFilters.preferred_religions && localFilters.preferred_religions.length > 0 ? localFilters.preferred_religions[0] : 'Any'}
+                                    {localFilters.preferred_marital_status && localFilters.preferred_marital_status.length > 0 
+                                        ? localFilters.preferred_marital_status[0] 
+                                        : 'الكل'}
+                                </Text>
+                                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+                            </View>
+                        </TouchableOpacity>
+                    </View>
+
+                    {/* Religion */}
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>الدين</Text>
+                        <TouchableOpacity style={styles.pickerButton} onPress={() => setShowReligionPicker(true)}>
+                            <Text style={styles.label}>الديانة</Text>
+                            <View style={styles.valueRow}>
+                                <Text style={styles.value}>
+                                    {localFilters.preferred_religions && localFilters.preferred_religions.length > 0 ? localFilters.preferred_religions[0] : 'الكل'}
                                 </Text>
                                 <Ionicons name="chevron-forward" size={20} color="#ccc" />
                             </View>
@@ -123,10 +177,10 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
                             onPress={() => availableSects.length > 0 && setShowSectPicker(true)}
                             disabled={availableSects.length === 0}
                         >
-                            <Text style={styles.label}>Denomination</Text>
+                            <Text style={styles.label}>المذهب</Text>
                             <View style={styles.valueRow}>
                                 <Text style={styles.value}>
-                                    {localFilters.preferred_sects && localFilters.preferred_sects.length > 0 ? localFilters.preferred_sects[0] : 'Any'}
+                                    {localFilters.preferred_sects && localFilters.preferred_sects.length > 0 ? localFilters.preferred_sects[0] : 'الكل'}
                                 </Text>
                                 <Ionicons name="chevron-forward" size={20} color="#ccc" />
                             </View>
@@ -135,15 +189,15 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
 
                     {/* Location */}
                     <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>Location</Text>
+                        <Text style={styles.sectionTitle}>الموقع</Text>
                         
                         {/* Living In */}
                         <TouchableOpacity style={styles.pickerButton} onPress={() => setShowCountryPicker(true)}>
-                            <Text style={styles.label}>Living In</Text>
+                            <Text style={styles.label}>بلد الإقامة</Text>
                             <View style={styles.valueRow}>
                                 <Text style={styles.value}>
                                     {!localFilters.preferred_countries || localFilters.preferred_countries.length === 0 || localFilters.preferred_countries[0] === 'ANY'
-                                        ? 'Anywhere 🌍' 
+                                        ? 'أي مكان 🌍' 
                                         : localFilters.preferred_countries[0]}
                                 </Text>
                                 <Ionicons name="chevron-forward" size={20} color="#ccc" />
@@ -152,11 +206,11 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
 
                         {/* Nationality */}
                         <TouchableOpacity style={styles.pickerButton} onPress={() => setShowNationalityPicker(true)}>
-                            <Text style={styles.label}>Nationality</Text>
+                            <Text style={styles.label}>الجنسية</Text>
                             <View style={styles.valueRow}>
                                 <Text style={styles.value}>
                                     {!localFilters.preferred_nationalities || localFilters.preferred_nationalities.length === 0 || localFilters.preferred_nationalities[0] === 'ANY'
-                                        ? 'Any 🌍' 
+                                        ? 'أي جنسية 🌍' 
                                         : localFilters.preferred_nationalities[0]}
                                 </Text>
                                 <Ionicons name="chevron-forward" size={20} color="#ccc" />
@@ -164,43 +218,58 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
                         </TouchableOpacity>
                     </View>
 
+                    {/* Reset Button */}
+                    <TouchableOpacity style={styles.resetButton} onPress={handleReset}>
+                        <Ionicons name="refresh" size={20} color={theme.colors.error} />
+                        <Text style={styles.resetText}>إعادة تعيين الفلاتر</Text>
+                    </TouchableOpacity>
+
                 </ScrollView>
 
                 {/* Pickers */}
                 <SmartPicker
                     visible={showReligionPicker}
                     onClose={() => setShowReligionPicker(false)}
-                    title="Filter by Religion"
-                    items={[{label: "Any", value: "ANY", icon: "🌍"}, ...RELIGION_DATA]}
-                    selectedValue={localFilters.preferred_religions[0]}
+                    title="فلترة حسب الديانة"
+                    items={[{label: "الكل", value: "ANY", icon: "🌍"}, ...RELIGION_DATA]}
+                    selectedValue={localFilters.preferred_religions?.[0] || 'ANY'}
                     onSelect={(val) => handleReligionSelect(val === 'ANY' ? '' : val)}
                 />
 
                 <SmartPicker
                     visible={showSectPicker}
                     onClose={() => setShowSectPicker(false)}
-                    title="Filter by Denomination"
-                    items={[{label: "Any", value: "ANY"}, ...availableSects]}
-                    selectedValue={localFilters.preferred_sects[0]}
+                    title="فلترة حسب المذهب"
+                    items={[{label: "الكل", value: "ANY"}, ...availableSects]}
+                    selectedValue={localFilters.preferred_sects?.[0] || 'ANY'}
                     onSelect={(val) => updateFilter('preferred_sects', val === 'ANY' ? [] : [val])}
                 />
 
                 <SmartPicker
                     visible={showCountryPicker}
                     onClose={() => setShowCountryPicker(false)}
-                    title="Filter by Residence"
-                    items={[{label: "Anywhere", value: "ANY", flag: "🌍"}, ...COUNTRIES.map(c => ({label: c.name, value: c.name, flag: c.flag}))]}
-                    selectedValue={localFilters.preferred_countries[0] || 'ANY'}
+                    title="فلترة حسب بلد الإقامة"
+                    items={[{label: "أي مكان", value: "ANY", flag: "🌍"}, ...COUNTRIES.map(c => ({label: c.name, value: c.name, flag: c.flag}))]}
+                    selectedValue={localFilters.preferred_countries?.[0] || 'ANY'}
                     onSelect={(val) => updateFilter('preferred_countries', val === 'ANY' ? [] : [val])}
                 />
 
                 <SmartPicker
                     visible={showNationalityPicker}
                     onClose={() => setShowNationalityPicker(false)}
-                    title="Filter by Nationality"
-                    items={[{label: "Any", value: "ANY", flag: "🌍"}, ...COUNTRIES.map(c => ({label: c.name, value: c.name, flag: c.flag}))]}
-                    selectedValue={localFilters.preferred_nationalities[0] || 'ANY'}
+                    title="فلترة حسب الجنسية"
+                    items={[{label: "أي جنسية", value: "ANY", flag: "🌍"}, ...COUNTRIES.map(c => ({label: c.name, value: c.name, flag: c.flag}))]}
+                    selectedValue={localFilters.preferred_nationalities?.[0] || 'ANY'}
                     onSelect={(val) => updateFilter('preferred_nationalities', val === 'ANY' ? [] : [val])}
+                />
+
+                <SmartPicker
+                    visible={showMaritalPicker}
+                    onClose={() => setShowMaritalPicker(false)}
+                    title="فلترة حسب الحالة الاجتماعية"
+                    items={[{label: "الكل", value: "ANY", icon: "👥"}, ...MARITAL_STATUS_DATA]}
+                    selectedValue={localFilters.preferred_marital_status?.[0] || 'ANY'}
+                    onSelect={(val) => updateFilter('preferred_marital_status', val === 'ANY' ? [] : [val])}
                 />
             </View>
         </Modal>
