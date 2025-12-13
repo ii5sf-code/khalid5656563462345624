@@ -154,20 +154,29 @@ export const PERSONALITY_DATA = [
   { label: "Ambivert", value: Personality.AMBIVERT, icon: "⚖️" },
 ];
 
-export const HEIGHT_OPTIONS = Array.from({ length: 61 }, (_, i) => {
-  const cm = 140 + i;
+export const HEIGHT_OPTIONS = Array.from({ length: 121 }, (_, i) => {
+  const cm = 100 + i;
   const feet = Math.floor(cm / 30.48);
   const inches = Math.round((cm / 30.48 - feet) * 12);
   return { label: `${cm} cm (${feet}'${inches}")`, value: cm };
 });
 
 export const SKIN_TONE_DATA = [
-  { label: "Fair", value: "Fair", icon: "🏻" },
-  { label: "Light", value: "Light", icon: "🏼" },
-  { label: "Medium", value: "Medium", icon: "🏽" },
-  { label: "Olive", value: "Olive", icon: "🏽" },
-  { label: "Tan", value: "Tan", icon: "🏾" },
-  { label: "Dark", value: "Dark", icon: "🏿" },
+  { label: "Fair / أبيض", value: "Fair", icon: "👱" },
+  { label: "Light / فاتح", value: "Light", icon: "🧑" },
+  { label: "Medium / متوسط", value: "Medium", icon: "👨" },
+  { label: "Olive / زيتوني", value: "Olive", icon: "👨" },
+  { label: "Tan / أسمر فاتح", value: "Tan", icon: "👨🏽" },
+  { label: "Brown / بني", value: "Brown", icon: "👨🏾" },
+  { label: "Dark / أسمر", value: "Dark", icon: "👨🏿" },
+  { label: "Prefer not to say", value: "Prefer not to say", icon: "😶" },
+];
+
+export const HEALTH_STATUS_DATA = [
+  { label: "Healthy / بصحة جيدة", value: "Healthy", icon: "💪" },
+  { label: "Minor Issues / مشاكل بسيطة", value: "Minor Issues", icon: "🩹" },
+  { label: "Chronic Illness / أمراض مزمنة", value: "Chronic Illness", icon: "🏥" },
+  { label: "Disability / إعاقة", value: "Disability", icon: "♿" },
   { label: "Prefer not to say", value: "Prefer not to say", icon: "😶" },
 ];
 
