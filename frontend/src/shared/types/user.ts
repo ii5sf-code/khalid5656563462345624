@@ -7,25 +7,31 @@ export enum Religion {
 }
 
 export enum Sect {
-  // Islam
   SUNNI = "Sunni",
   SHIA = "Shia",
   IBADI = "Ibadi",
-  
-  // Christianity
   CATHOLIC = "Catholic",
   ORTHODOX = "Orthodox",
   PROTESTANT = "Protestant",
-  
-  // Judaism
   ORTHODOX_JUDAISM = "Orthodox (Judaism)",
   CONSERVATIVE = "Conservative",
   REFORM = "Reform",
-  
-  // Generic
   OTHER = "Other",
   PREFER_NOT_TO_SAY = "Prefer not to say",
   NONE = "None"
+}
+
+export enum Gender {
+  MALE = "Male",
+  FEMALE = "Female"
+}
+
+export enum MaritalStatus {
+  SINGLE = "Single",
+  DIVORCED = "Divorced",
+  WIDOWED = "Widowed",
+  ANNULLED = "Annulled",
+  OTHER = "Other"
 }
 
 export const RELIGION_SECT_MAP: Record<Religion, Sect[]> = {
@@ -40,8 +46,14 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  age: number;
+  gender: Gender;
+  country: string;
+  city: string;
   religion: Religion;
   sect: Sect;
+  marital_status: MaritalStatus;
+  looking_for: string;
   avatar?: string;
 }
 

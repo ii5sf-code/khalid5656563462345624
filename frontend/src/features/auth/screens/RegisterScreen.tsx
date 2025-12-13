@@ -1,21 +1,41 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, Alert, ScrollView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
 import { useAuthStore } from '../store/authStore';
 import { router } from 'expo-router';
 import { theme } from '../../../shared/theme/theme';
-import { Religion, Sect, RELIGION_SECT_MAP } from '../../../shared/types/user';
+import { Religion, Sect, Gender, MaritalStatus, RELIGION_SECT_MAP } from '../../../shared/types/user';
 import { Picker } from '@react-native-picker/picker';
+import { Ionicons } from '@expo/vector-icons';
+
+// Step Types
+enum RegisterStep {
+    BASIC_INFO = 0,
+    DEMOGRAPHICS = 1,
+    LOCATION = 2,
+    RELIGION = 3
+}
 
 export const RegisterScreen = () => {
+  const [step, setStep] = useState<RegisterStep>(RegisterStep.BASIC_INFO);
+  
+  // Form State
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  
+  const [age, setAge] = useState('');
+  const [gender, setGender] = useState<Gender>(Gender.MALE);
+  
+  const [country, setCountry] = useState('');
+  const [city, setCity] = useState('');
+  
   const [religion, setReligion] = useState<Religion>(Religion.ISLAM);
   const [sect, setSect] = useState<Sect>(Sect.SUNNI);
-  
+  const [maritalStatus, setMaritalStatus] = useState<MaritalStatus>(MaritalStatus.SINGLE);
+  const [lookingFor, setLookingFor] = useState('Marriage');
+
   const { register, loading, error } = useAuthStore();
 
-  // Reset sect when religion changes to default valid option
   useEffect(() => {
       const validSects = RELIGION_SECT_MAP[religion];
       if (validSects && validSects.length > 0) {
@@ -23,110 +43,165 @@ export const RegisterScreen = () => {
       }
   }, [religion]);
 
-  const handleRegister = async () => {
-    if (!email || !password || !name) {
-        Alert.alert("Error", "Please fill all fields");
-        return;
-    }
-    
+  const handleNext = () => {
+      if (step === RegisterStep.BASIC_INFO) {
+          if (!email || !password || !name) {
+              Alert.alert("Missing Info", "Please fill in all fields.");
+              return;
+          }
+          setStep(RegisterStep.DEMOGRAPHICS);
+      } else if (step === RegisterStep.DEMOGRAPHICS) {
+          if (!age) {
+              Alert.alert("Missing Info", "Please enter your age.");
+              return;
+          }
+          setStep(RegisterStep.LOCATION);
+      } else if (step === RegisterStep.LOCATION) {
+          if (!country || !city) {
+              Alert.alert("Missing Info", "Please enter your location.");
+              return;
+          }
+          setStep(RegisterStep.RELIGION);
+      }
+  };
+
+  const handleBack = () => {
+      if (step > 0) setStep(step - 1);
+      else router.back();
+  };
+
+  const handleSubmit = async () => {
     try {
-        await register({ email, password, name, religion, sect });
+        await register({ 
+            email, password, name, 
+            age: parseInt(age), 
+            gender, 
+            country, city, 
+            religion, sect, 
+            marital_status: maritalStatus, 
+            looking_for: lookingFor 
+        });
         router.replace('/(tabs)');
     } catch (e) {
-        // Error handling handled by store, shown below via error state usually or alert
-        // Alert.alert("Registration Failed", error || "Unknown error");
+        // Error handled in store
     }
   };
 
-  const availableSects = RELIGION_SECT_MAP[religion] || [];
+  const renderBasicInfo = () => (
+      <View style={styles.stepContainer}>
+          <Text style={styles.stepTitle}>Let's get started</Text>
+          <Text style={styles.stepSubtitle}>Basic details to create your account</Text>
+          
+          <Text style={styles.label}>Full Name</Text>
+          <TextInput style={styles.input} placeholder="John Doe" value={name} onChangeText={setName} />
+          
+          <Text style={styles.label}>Email</Text>
+          <TextInput style={styles.input} placeholder="john@example.com" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+          
+          <Text style={styles.label}>Password</Text>
+          <TextInput style={styles.input} placeholder="********" value={password} onChangeText={setPassword} secureTextEntry />
+      </View>
+  );
+
+  const renderDemographics = () => (
+      <View style={styles.stepContainer}>
+          <Text style={styles.stepTitle}>Tell us about yourself</Text>
+          <Text style={styles.stepSubtitle}>This helps us find the right matches</Text>
+          
+          <Text style={styles.label}>Age</Text>
+          <TextInput style={styles.input} placeholder="25" value={age} onChangeText={setAge} keyboardType="number-pad" />
+          
+          <Text style={styles.label}>Gender</Text>
+          <View style={styles.genderContainer}>
+              <TouchableOpacity 
+                  style={[styles.genderButton, gender === Gender.MALE && styles.genderButtonActive]} 
+                  onPress={() => setGender(Gender.MALE)}
+              >
+                  <Ionicons name="male" size={24} color={gender === Gender.MALE ? '#fff' : '#000'} />
+                  <Text style={[styles.genderText, gender === Gender.MALE && styles.genderTextActive]}>Male</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                  style={[styles.genderButton, gender === Gender.FEMALE && styles.genderButtonActive]} 
+                  onPress={() => setGender(Gender.FEMALE)}
+              >
+                  <Ionicons name="female" size={24} color={gender === Gender.FEMALE ? '#fff' : '#000'} />
+                  <Text style={[styles.genderText, gender === Gender.FEMALE && styles.genderTextActive]}>Female</Text>
+              </TouchableOpacity>
+          </View>
+          <Text style={styles.warningText}>⚠️ Gender cannot be changed later</Text>
+      </View>
+  );
+
+  const renderLocation = () => (
+      <View style={styles.stepContainer}>
+          <Text style={styles.stepTitle}>Where do you live?</Text>
+          <Text style={styles.stepSubtitle}>Find matches near you</Text>
+          
+          <Text style={styles.label}>Country</Text>
+          <TextInput style={styles.input} placeholder="e.g. United Kingdom" value={country} onChangeText={setCountry} />
+          
+          <Text style={styles.label}>City</Text>
+          <TextInput style={styles.input} placeholder="e.g. London" value={city} onChangeText={setCity} />
+      </View>
+  );
+
+  const renderReligion = () => (
+      <View style={styles.stepContainer}>
+          <Text style={styles.stepTitle}>Faith & Intentions</Text>
+          <Text style={styles.stepSubtitle}>What are you looking for?</Text>
+          
+          <Text style={styles.label}>Religion</Text>
+          <View style={styles.pickerContainer}>
+              <Picker selectedValue={religion} onValueChange={setReligion}>
+                  {Object.values(Religion).map((r) => <Picker.Item key={r} label={r} value={r} />)}
+              </Picker>
+          </View>
+          
+          <Text style={styles.label}>Sect / Denomination</Text>
+          <View style={styles.pickerContainer}>
+              <Picker selectedValue={sect} onValueChange={setSect}>
+                  {(RELIGION_SECT_MAP[religion] || []).map((s) => <Picker.Item key={s} label={s} value={s} />)}
+              </Picker>
+          </View>
+
+          <Text style={styles.label}>Marital Status</Text>
+          <View style={styles.pickerContainer}>
+              <Picker selectedValue={maritalStatus} onValueChange={setMaritalStatus}>
+                  {Object.values(MaritalStatus).map((s) => <Picker.Item key={s} label={s} value={s} />)}
+              </Picker>
+          </View>
+      </View>
+  );
 
   return (
     <SafeAreaView style={styles.safeArea}>
-        <KeyboardAvoidingView 
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={styles.container}
-        >
-            <ScrollView contentContainerStyle={styles.content}>
-                <Text style={styles.title}>Create Account</Text>
-                <Text style={styles.subtitle}>Join HalalVoice today</Text>
+        <View style={styles.header}>
+            <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+                <Ionicons name="arrow-back" size={24} color="#000" />
+            </TouchableOpacity>
+            <View style={styles.progressBar}>
+                <View style={[styles.progressFill, { width: `${((step + 1) / 4) * 100}%` }]} />
+            </View>
+        </View>
 
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
+            <ScrollView contentContainerStyle={styles.content}>
+                {step === RegisterStep.BASIC_INFO && renderBasicInfo()}
+                {step === RegisterStep.DEMOGRAPHICS && renderDemographics()}
+                {step === RegisterStep.LOCATION && renderLocation()}
+                {step === RegisterStep.RELIGION && renderReligion()}
+                
                 {error && <Text style={styles.errorText}>{error}</Text>}
 
-                <View style={styles.form}>
-                    <View style={styles.inputContainer}>
-                        <Text style={styles.label}>Full Name</Text>
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Your Name"
-                            value={name}
-                            onChangeText={setName}
-                        />
-                    </View>
-
-                    <View style={styles.inputContainer}>
-                        <Text style={styles.label}>Email</Text>
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Email Address"
-                            value={email}
-                            onChangeText={setEmail}
-                            autoCapitalize="none"
-                            keyboardType="email-address"
-                        />
-                    </View>
-
-                    <View style={styles.inputContainer}>
-                        <Text style={styles.label}>Password</Text>
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Password"
-                            value={password}
-                            onChangeText={setPassword}
-                            secureTextEntry
-                        />
-                    </View>
-
-                    <View style={styles.inputContainer}>
-                        <Text style={styles.label}>Religion</Text>
-                        <View style={styles.pickerContainer}>
-                            <Picker
-                                selectedValue={religion}
-                                onValueChange={(itemValue) => setReligion(itemValue)}
-                            >
-                                {Object.values(Religion).map((r) => (
-                                    <Picker.Item key={r} label={r} value={r} />
-                                ))}
-                            </Picker>
-                        </View>
-                    </View>
-
-                    <View style={styles.inputContainer}>
-                        <Text style={styles.label}>Sect / Denomination</Text>
-                        <View style={styles.pickerContainer}>
-                            <Picker
-                                selectedValue={sect}
-                                onValueChange={(itemValue) => setSect(itemValue)}
-                                enabled={availableSects.length > 0}
-                            >
-                                {availableSects.map((s) => (
-                                    <Picker.Item key={s} label={s} value={s} />
-                                ))}
-                            </Picker>
-                        </View>
-                    </View>
-
-                    <TouchableOpacity 
-                        style={[styles.button, loading && styles.buttonDisabled]} 
-                        onPress={handleRegister}
-                        disabled={loading}
-                    >
-                        <Text style={styles.buttonText}>{loading ? "Creating..." : "Sign Up"}</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity style={styles.linkButton} onPress={() => router.replace('/auth/login')}>
-                        <Text style={styles.linkText}>Already have an account? Login</Text>
-                    </TouchableOpacity>
-                </View>
+                <TouchableOpacity 
+                    style={[styles.button, loading && styles.buttonDisabled]} 
+                    onPress={step === RegisterStep.RELIGION ? handleSubmit : handleNext}
+                    disabled={loading}
+                >
+                    <Text style={styles.buttonText}>
+                        {loading ? "Processing..." : step === RegisterStep.RELIGION ? "Finish Setup" : "Continue"}
+                    </Text>
+                </TouchableOpacity>
             </ScrollView>
         </KeyboardAvoidingView>
     </SafeAreaView>
@@ -138,6 +213,28 @@ const styles = StyleSheet.create({
       flex: 1,
       backgroundColor: theme.colors.background,
   },
+  header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: theme.spacing.m,
+      height: 50,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.border,
+  },
+  backButton: {
+      marginRight: theme.spacing.m,
+  },
+  progressBar: {
+      flex: 1,
+      height: 4,
+      backgroundColor: theme.colors.border,
+      borderRadius: 2,
+  },
+  progressFill: {
+      height: '100%',
+      backgroundColor: theme.colors.primary,
+      borderRadius: 2,
+  },
   container: {
       flex: 1,
   },
@@ -145,34 +242,25 @@ const styles = StyleSheet.create({
       padding: theme.spacing.l,
       paddingBottom: 40,
   },
-  title: {
-      ...theme.typography.h1,
-      fontSize: 32,
-      color: theme.colors.primary,
-      textAlign: 'center',
-      marginBottom: theme.spacing.s,
+  stepContainer: {
+      marginBottom: theme.spacing.l,
   },
-  subtitle: {
-      ...theme.typography.caption,
+  stepTitle: {
+      fontSize: 28,
+      fontWeight: 'bold',
+      color: theme.colors.primary,
+      marginBottom: theme.spacing.xs,
+  },
+  stepSubtitle: {
       fontSize: 16,
-      textAlign: 'center',
+      color: theme.colors.textSecondary,
       marginBottom: theme.spacing.xl,
   },
-  errorText: {
-      color: theme.colors.error,
-      textAlign: 'center',
-      marginBottom: theme.spacing.m,
-  },
-  form: {
-      width: '100%',
-  },
-  inputContainer: {
-      marginBottom: theme.spacing.m,
-  },
   label: {
-      ...theme.typography.body,
+      fontSize: 16,
       fontWeight: '600',
       marginBottom: theme.spacing.s,
+      marginTop: theme.spacing.m,
   },
   input: {
       backgroundColor: theme.colors.backgroundSecondary,
@@ -182,34 +270,62 @@ const styles = StyleSheet.create({
       borderWidth: 1,
       borderColor: theme.colors.border,
   },
+  genderContainer: {
+      flexDirection: 'row',
+      gap: theme.spacing.m,
+  },
+  genderButton: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: theme.spacing.m,
+      borderRadius: theme.borderRadius.m,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      backgroundColor: theme.colors.white,
+      gap: 8,
+  },
+  genderButtonActive: {
+      backgroundColor: theme.colors.primary,
+      borderColor: theme.colors.primary,
+  },
+  genderText: {
+      fontSize: 16,
+      fontWeight: '600',
+  },
+  genderTextActive: {
+      color: '#fff',
+  },
+  warningText: {
+      color: theme.colors.warning,
+      fontSize: 12,
+      marginTop: theme.spacing.s,
+  },
   pickerContainer: {
       borderWidth: 1,
       borderColor: theme.colors.border,
       borderRadius: theme.borderRadius.m,
       backgroundColor: theme.colors.backgroundSecondary,
-      // Picker styling varies by platform, this is a basic container
   },
   button: {
       backgroundColor: theme.colors.primary,
-      borderRadius: theme.borderRadius.m,
+      borderRadius: 30,
       padding: theme.spacing.m,
       alignItems: 'center',
-      marginTop: theme.spacing.m,
+      marginTop: theme.spacing.xl,
   },
   buttonDisabled: {
       backgroundColor: theme.colors.textSecondary,
   },
   buttonText: {
       color: theme.colors.white,
-      fontSize: 16,
+      fontSize: 18,
       fontWeight: 'bold',
   },
-  linkButton: {
-      marginTop: theme.spacing.l,
-      alignItems: 'center',
-  },
-  linkText: {
-      color: theme.colors.textSecondary,
-      fontSize: 14,
+  errorText: {
+      color: theme.colors.error,
+      textAlign: 'center',
+      marginTop: theme.spacing.m,
   },
 });

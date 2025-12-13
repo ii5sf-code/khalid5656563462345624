@@ -19,9 +19,9 @@ load_dotenv(ROOT_DIR / '.env')
 # --- Configuration ---
 MONGO_URL = os.environ['MONGO_URL']
 DB_NAME = os.environ['DB_NAME']
-SECRET_KEY = os.getenv("SECRET_KEY", "supersecretkey") # Change in production
+SECRET_KEY = os.getenv("SECRET_KEY", "supersecretkey")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30000 # Long expiry for MVP
+ACCESS_TOKEN_EXPIRE_MINUTES = 30000
 
 # --- Database Setup ---
 client = AsyncIOMotorClient(MONGO_URL)
@@ -54,33 +54,43 @@ class Religion(str, Enum):
     PREFER_NOT_TO_SAY = "Prefer not to say"
 
 class Sect(str, Enum):
-    # Islam
     SUNNI = "Sunni"
     SHIA = "Shia"
     IBADI = "Ibadi"
-    
-    # Christianity
     CATHOLIC = "Catholic"
     ORTHODOX = "Orthodox"
     PROTESTANT = "Protestant"
-    
-    # Judaism
     ORTHODOX_JUDAISM = "Orthodox (Judaism)"
     CONSERVATIVE = "Conservative"
     REFORM = "Reform"
-    
-    # Generic
     OTHER = "Other"
     PREFER_NOT_TO_SAY = "Prefer not to say"
-    NONE = "None" # For religions without sub-sects in this list
+    NONE = "None"
+
+class Gender(str, Enum):
+    MALE = "Male"
+    FEMALE = "Female"
+
+class MaritalStatus(str, Enum):
+    SINGLE = "Single"
+    DIVORCED = "Divorced"
+    WIDOWED = "Widowed"
+    ANNULLED = "Annulled"
+    OTHER = "Other"
 
 # --- Models ---
 
 class UserBase(BaseModel):
     email: EmailStr
     name: str
+    age: int
+    gender: Gender
+    country: str
+    city: str
     religion: Religion
     sect: Sect
+    marital_status: MaritalStatus
+    looking_for: str = "Marriage" # Default to Marriage
 
 class UserCreate(UserBase):
     password: str
@@ -121,26 +131,21 @@ async def root():
 
 @api_router.post("/auth/register", response_model=Token)
 async def register(user_in: UserCreate):
-    # Check if user exists
     existing_user = await db.users.find_one({"email": user_in.email})
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
 
-    # Hash password
     hashed_password = get_password_hash(user_in.password)
     
-    # Create user dict
     user_dict = user_in.dict()
     user_dict.pop("password")
     user_dict["hashed_password"] = hashed_password
     user_dict["id"] = str(uuid.uuid4())
     user_dict["created_at"] = datetime.utcnow()
-    user_dict["avatar"] = None # Default no avatar
+    user_dict["avatar"] = None
 
-    # Insert into DB
     await db.users.insert_one(user_dict)
     
-    # Create Token
     access_token = create_access_token(data={"sub": user_dict["email"], "id": user_dict["id"]})
     
     return {
@@ -169,7 +174,6 @@ async def login(user_in: UserLogin):
 
 @api_router.get("/users/me", response_model=UserResponse)
 async def read_users_me(token: str):
-    # Basic token validation for MVP
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         email: str = payload.get("sub")
