@@ -132,7 +132,9 @@ export const EditProfileScreen = () => {
                 height, skin_tone: skinTone,
                 marital_status: maritalStatus, employment, job_title: jobTitle,
                 smoking, drinking,
-                interests: selectedInterests, languages: selectedLanguages
+                interests: selectedInterests, languages: selectedLanguages,
+                photos: photos,
+                avatar: photos[0] || user?.avatar
             });
             router.back();
         } catch (e) {
