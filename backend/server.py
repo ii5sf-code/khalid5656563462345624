@@ -150,6 +150,9 @@ class UserUpdate(BaseModel):
     height: Optional[int] = None
     skin_tone: Optional[str] = None
     
+    # Health
+    health_status: Optional[str] = None
+    
     # Work & Education
     employment: Optional[str] = None
     job_title: Optional[str] = None
