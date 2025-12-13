@@ -158,6 +158,43 @@ export const EditProfileScreen = () => {
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{flex: 1}}>
                 <ScrollView contentContainerStyle={styles.content}>
                     
+                    {/* Photos Section */}
+                    <Text style={styles.sectionHeader}>صوري ({photos.length}/6)</Text>
+                    <View style={styles.card}>
+                        <View style={styles.photosGrid}>
+                            {[0, 1, 2, 3, 4, 5].map((index) => (
+                                <TouchableOpacity 
+                                    key={index} 
+                                    style={styles.photoSlot}
+                                    onPress={() => photos[index] ? removePhoto(index) : pickImage()}
+                                >
+                                    {photos[index] ? (
+                                        <View style={styles.photoContainer}>
+                                            <Image source={{ uri: photos[index] }} style={styles.photo} />
+                                            <TouchableOpacity style={styles.removePhotoBtn} onPress={() => removePhoto(index)}>
+                                                <Ionicons name="close-circle" size={24} color="#FF4458" />
+                                            </TouchableOpacity>
+                                            {index === 0 && (
+                                                <View style={styles.mainPhotoBadge}>
+                                                    <Text style={styles.mainPhotoText}>الرئيسية</Text>
+                                                </View>
+                                            )}
+                                        </View>
+                                    ) : (
+                                        <View style={styles.emptyPhotoSlot}>
+                                            {uploadingPhoto ? (
+                                                <ActivityIndicator color={theme.colors.primary} />
+                                            ) : (
+                                                <Ionicons name="add" size={32} color={theme.colors.primary} />
+                                            )}
+                                        </View>
+                                    )}
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+                        <Text style={styles.photoHint}>الصورة الأولى ستكون صورتك الرئيسية</Text>
+                    </View>
+                    
                     <Text style={styles.sectionHeader}>BASIC INFO</Text>
                     <View style={styles.card}>
                         <View style={styles.inputRow}>
