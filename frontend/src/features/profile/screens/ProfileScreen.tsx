@@ -119,6 +119,27 @@ export const ProfileScreen = () => {
                 </View>
             </View>
 
+            {/* Interests Tags */}
+            {user?.interests && user.interests.length > 0 && (
+                <View style={styles.section}>
+                    <View style={[styles.sectionHeader, alignStyle]}>
+                        <Ionicons name="heart" size={22} color={theme.colors.primary} />
+                        <Text style={styles.sectionTitle}>Interests</Text>
+                    </View>
+                    <View style={[styles.chipContainer, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                        {user.interests.map((interest: string) => {
+                            const interestData = INTERESTS_DATA.find(i => i.value === interest);
+                            return (
+                                <View key={interest} style={styles.interestChip}>
+                                    {interestData?.icon && <Text style={styles.interestIcon}>{interestData.icon}</Text>}
+                                    <Text style={styles.interestText}>{interestData?.label || interest}</Text>
+                                </View>
+                            );
+                        })}
+                    </View>
+                </View>
+            )}
+
             {/* Menu Links */}
             <View style={styles.menuContainer}>
                 <MenuLink 
