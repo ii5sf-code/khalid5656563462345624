@@ -13,25 +13,36 @@ export const ChatListScreen = ({ type }: { type: 'matches' | 'chats' }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetchMatches();
-    }, []);
+        if (token) {
+            fetchMatches();
+        } else {
+            setLoading(false);
+        }
+    }, [token]);
 
     const fetchMatches = async () => {
-        if (!token) return;
+        if (!token) {
+            setLoading(false);
+            return;
+        }
+        setLoading(true);
         try {
             const res = await api.get(`/matches?token=${token}`);
+            console.log('Matches response:', res.data);
             setMatches(res.data || []);
         } catch (e) {
-            console.error(e);
+            console.error('Error fetching matches:', e);
         } finally {
             setLoading(false);
         }
     };
 
     const handlePress = (match: any) => {
+        // Navigate to chat with the other user
+        const otherUser = match.user || match;
         router.push({
-            pathname: `/chat/${match.id}`,
-            params: { user: JSON.stringify(match.user) }
+            pathname: `/chat/${otherUser.id}`,
+            params: { user: JSON.stringify(otherUser) }
         });
     };
 
