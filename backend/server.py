@@ -1,4 +1,6 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Query
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -28,6 +30,7 @@ client = AsyncIOMotorClient(MONGO_URL)
 db = client[DB_NAME]
 
 # --- Security Setup ---
+# Use bcrypt with compatibility handling
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # --- App Setup ---
@@ -44,6 +47,15 @@ app.add_middleware(
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
+
+# --- Exception Handlers ---
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    logger.error(f"Validation Error: {exc.errors()} - Body: {exc.body}")
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={"detail": exc.errors(), "body": str(exc.body)},
+    )
 
 # --- Enums ---
 class SubscriptionTier(str, Enum):
@@ -105,6 +117,16 @@ class SwipeAction(str, Enum):
     LIKE = "like"
     PASS = "pass"
 
+class SmokingStatus(str, Enum):
+    YES = "Yes"
+    NO = "No"
+    SOCIALLY = "Socially"
+
+class DrinkingStatus(str, Enum):
+    YES = "Yes"
+    NO = "No"
+    SOCIALLY = "Socially"
+
 # --- Models ---
 
 class Preferences(BaseModel):
@@ -120,9 +142,11 @@ class UserBase(BaseModel):
     name: str
     age: int
     gender: Gender
-    country: str
-    city: str
-    nationality: Optional[str] = None # Made Optional to prevent crashes on old data
+    
+    # Location (Optional to support legacy data)
+    country: Optional[str] = "Unknown"
+    city: Optional[str] = "Unknown"
+    nationality: Optional[str] = None
     
     religion: Religion
     sect: Sect
@@ -134,6 +158,10 @@ class UserBase(BaseModel):
     practising_level: Optional[PractisingLevel] = None
     prayer_frequency: Optional[PrayerFrequency] = None
     
+    smoking: Optional[SmokingStatus] = None
+    drinking: Optional[DrinkingStatus] = None
+    
+    # Subscription
     subscription_tier: SubscriptionTier = SubscriptionTier.SUPER_VIP 
     is_trial: bool = True
     subscription_expiry: datetime = Field(default_factory=lambda: datetime.utcnow() + timedelta(days=3))
@@ -154,6 +182,8 @@ class UserUpdate(BaseModel):
     photos: Optional[List[str]] = None
     practising_level: Optional[PractisingLevel] = None
     prayer_frequency: Optional[PrayerFrequency] = None
+    smoking: Optional[SmokingStatus] = None
+    drinking: Optional[DrinkingStatus] = None
     preferences: Optional[Preferences] = None
 
 class UserLogin(BaseModel):
@@ -256,9 +286,6 @@ async def register(user_in: UserCreate):
     user_dict["hashed_password"] = hashed_password
     user_dict["id"] = str(uuid.uuid4())
     user_dict["created_at"] = datetime.utcnow()
-    user_dict["subscription_tier"] = SubscriptionTier.SUPER_VIP
-    user_dict["is_trial"] = True
-    user_dict["subscription_expiry"] = datetime.utcnow() + timedelta(days=3)
     
     if not user_dict.get("preferences"):
         user_dict["preferences"] = {
@@ -322,10 +349,12 @@ async def update_user_me(user_update: UserUpdate, token: str):
 
 @api_router.post("/seed")
 async def seed_users():
+    # Only seed if fewer than 5 users
     if await db.users.count_documents({}) > 5:
         return {"message": "Already seeded"}
+        
     names = ["Ahmed", "Sarah", "Mohammed", "Fatima", "Ali", "Zainab", "Omar", "Aisha", "Yusuf", "Mariam"]
-    countries = ["UK", "UAE", "USA", "Egypt", "Canada"]
+    countries = ["United Kingdom", "United Arab Emirates", "United States", "Egypt", "Canada"]
     cities = ["London", "Dubai", "New York", "Cairo", "Toronto"]
     
     for i, name in enumerate(names):
