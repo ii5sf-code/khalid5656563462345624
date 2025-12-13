@@ -11,9 +11,47 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export const ProfileViewScreen = () => {
     const params = useLocalSearchParams();
+    const { token } = useAuthStore();
+    const [showReportModal, setShowReportModal] = useState(false);
     
     // Parse user data from params
     const user = params.user ? JSON.parse(params.user as string) : null;
+
+    const handleBlock = async () => {
+        Alert.alert(
+            "حظر المستخدم",
+            `هل أنت متأكد من حظر ${user?.name}؟ لن تراه مرة أخرى.`,
+            [
+                { text: "إلغاء", style: "cancel" },
+                {
+                    text: "حظر",
+                    style: "destructive",
+                    onPress: async () => {
+                        try {
+                            await api.post(`/users/block/${user.id}?token=${token}`);
+                            Alert.alert("تم", "تم حظر المستخدم بنجاح");
+                            router.back();
+                        } catch (e) {
+                            Alert.alert("خطأ", "فشل في حظر المستخدم");
+                        }
+                    }
+                }
+            ]
+        );
+    };
+
+    const handleReport = async (reason: string) => {
+        try {
+            await api.post(`/users/report?token=${token}`, {
+                reported_user_id: user.id,
+                reason: reason
+            });
+            setShowReportModal(false);
+            Alert.alert("شكراً", "تم إرسال البلاغ وسيتم مراجعته");
+        } catch (e) {
+            Alert.alert("خطأ", "فشل في إرسال البلاغ");
+        }
+    };
 
     if (!user) {
         return (
