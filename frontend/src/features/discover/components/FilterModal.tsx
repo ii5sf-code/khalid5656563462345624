@@ -129,7 +129,7 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
                             <Text style={styles.label}>Living In</Text>
                             <View style={styles.valueRow}>
                                 <Text style={styles.value}>
-                                    {localFilters.preferred_countries[0] === 'ANY' || !localFilters.preferred_countries[0] 
+                                    {!localFilters.preferred_countries || localFilters.preferred_countries.length === 0 || localFilters.preferred_countries[0] === 'ANY'
                                         ? 'Anywhere 🌍' 
                                         : localFilters.preferred_countries[0]}
                                 </Text>
