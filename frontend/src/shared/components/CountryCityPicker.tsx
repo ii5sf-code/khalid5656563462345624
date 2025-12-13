@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { theme } from '../../theme/theme';
+import { theme } from '../theme/theme';
 import { SmartPicker } from './SmartPicker';
 import { COUNTRIES } from '../../config/countries';
 
