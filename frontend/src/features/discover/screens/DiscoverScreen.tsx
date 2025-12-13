@@ -6,7 +6,9 @@ import { theme } from '../../../shared/theme/theme';
 import { useAuthStore } from '../../auth/store/authStore';
 import { useDiscoverStore } from '../store/discoverStore';
 import { FilterModal } from '../components/FilterModal';
+import { MatchModal } from '../components/MatchModal';
 import { COUNTRIES, HEALTH_STATUS_DATA, SKIN_TONE_DATA } from '../../../shared/types/user';
+import { VerificationBadge, getBadgeIcon } from '../../../shared/components/VerificationBadge';
 import { router } from 'expo-router';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
