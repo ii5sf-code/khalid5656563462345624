@@ -21,8 +21,8 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
     const defaultFilters: Preferences = {
         age_min: 18,
         age_max: 50,
-        height_min: 140,
-        height_max: 200,
+        height_min: 100,
+        height_max: 220,
         preferred_religions: [],
         preferred_sects: [],
         preferred_countries: [],
