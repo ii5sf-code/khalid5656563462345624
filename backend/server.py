@@ -468,6 +468,40 @@ async def get_matches(token: str):
             })
     return response
 
+# Get users I liked (Premium feature)
+@api_router.get("/likes/sent")
+async def get_sent_likes(token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    # Get all users I liked
+    swipes = await db.swipes.find({
+        "user_id": current_user["id"],
+        "action": SwipeAction.LIKE
+    }).to_list(100)
+    
+    user_ids = [s["target_id"] for s in swipes]
+    users = await db.users.find({"id": {"$in": user_ids}}).to_list(100)
+    
+    return {"users": users}
+
+# Get users who liked me (Premium feature)
+@api_router.get("/likes/received")
+async def get_received_likes(token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    # Get all users who liked me
+    swipes = await db.swipes.find({
+        "target_id": current_user["id"],
+        "action": SwipeAction.LIKE
+    }).to_list(100)
+    
+    user_ids = [s["user_id"] for s in swipes]
+    users = await db.users.find({"id": {"$in": user_ids}}).to_list(100)
+    
+    return {"users": users}
+
 @api_router.get("/messages/{user_id}", response_model=List[Message])
 async def get_messages(user_id: str, token: str):
     email = await get_current_user_email(token)
