@@ -71,9 +71,10 @@ export const RELIGION_DATA = [
 ];
 
 export const INTERESTS_DATA = [
+    // Lifestyle & Leisure
     { label: "Travel", value: "Travel", icon: "✈️" },
     { label: "Cooking", value: "Cooking", icon: "🍳" },
-    { label: "Gym", value: "Gym", icon: "🏋️‍♂️" },
+    { label: "Gym", value: "Gym", icon: "🏋️" },
     { label: "Reading", value: "Reading", icon: "📚" },
     { label: "Art", value: "Art", icon: "🎨" },
     { label: "Gaming", value: "Gaming", icon: "🎮" },
@@ -86,6 +87,34 @@ export const INTERESTS_DATA = [
     { label: "Cars", value: "Cars", icon: "🚗" },
     { label: "Foodie", value: "Foodie", icon: "🍔" },
     { label: "Movies", value: "Movies", icon: "🎬" },
+    // Sports
+    { label: "Football", value: "Football", icon: "⚽" },
+    { label: "Basketball", value: "Basketball", icon: "🏀" },
+    { label: "Swimming", value: "Swimming", icon: "🏊" },
+    { label: "Running", value: "Running", icon: "🏃" },
+    { label: "Yoga", value: "Yoga", icon: "🧘" },
+    { label: "Tennis", value: "Tennis", icon: "🎾" },
+    { label: "Cycling", value: "Cycling", icon: "🚴" },
+    // Faith & Culture
+    { label: "Quran", value: "Quran", icon: "📖" },
+    { label: "Charity", value: "Charity", icon: "💝" },
+    { label: "Learning", value: "Learning", icon: "🎓" },
+    { label: "Family", value: "Family", icon: "👨‍👩‍👧‍👦" },
+    { label: "Languages", value: "Languages", icon: "🗣️" },
+    { label: "History", value: "History", icon: "🏛️" },
+    // Modern
+    { label: "Technology", value: "Technology", icon: "💻" },
+    { label: "Startups", value: "Startups", icon: "🚀" },
+    { label: "Coffee", value: "Coffee", icon: "☕" },
+    { label: "Tea", value: "Tea", icon: "🍵" },
+    { label: "Hiking", value: "Hiking", icon: "🥾" },
+    { label: "Writing", value: "Writing", icon: "✍️" },
+    { label: "Podcasts", value: "Podcasts", icon: "🎙️" },
+    { label: "Skincare", value: "Skincare", icon: "✨" },
+    { label: "Shopping", value: "Shopping", icon: "🛍️" },
+    { label: "DIY", value: "DIY", icon: "🔧" },
+    { label: "Gardening", value: "Gardening", icon: "🌷" },
+    { label: "Volunteering", value: "Volunteering", icon: "🤝" },
 ];
 
 export const RELIGION_SECT_MAP: Record<Religion, {label: string, value: Sect}[]> = {
