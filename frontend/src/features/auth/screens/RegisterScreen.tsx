@@ -298,7 +298,7 @@ export const RegisterScreen = () => {
 
   const renderAppearance = () => (
       <View style={styles.stepContainer}>
-          <Text style={styles.stepTitle}>📏 Appearance</Text>
+          <Text style={styles.stepTitle}>📏 Appearance & Health</Text>
           <Text style={styles.stepSubtitle}>Physical characteristics</Text>
           
           <TouchableOpacity style={styles.pickerButton} onPress={() => setShowHeightPicker(true)}>
@@ -312,10 +312,20 @@ export const RegisterScreen = () => {
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.pickerButton} onPress={() => setShowSkinTonePicker(true)}>
-              <Text style={styles.label}>Skin Tone</Text>
+              <Text style={styles.label}>Skin Tone / لون البشرة</Text>
               <View style={styles.pickerValue}>
                   <Text style={styles.valueText}>
                       {skinTone ? `${SKIN_TONE_DATA.find(s => s.value === skinTone)?.icon} ${skinTone}` : 'Select'}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowHealthPicker(true)}>
+              <Text style={styles.label}>Health Status / الحالة الصحية</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {healthStatus ? `${HEALTH_STATUS_DATA.find(h => h.value === healthStatus)?.icon} ${healthStatus}` : 'Select'}
                   </Text>
                   <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
               </View>
@@ -333,10 +343,19 @@ export const RegisterScreen = () => {
           <SmartPicker
               visible={showSkinTonePicker}
               onClose={() => setShowSkinTonePicker(false)}
-              title="Select Skin Tone"
+              title="Skin Tone / لون البشرة"
               items={SKIN_TONE_DATA.map(s => ({ label: s.label, value: s.value, icon: s.icon }))}
               selectedValue={skinTone}
               onSelect={setSkinTone}
+          />
+
+          <SmartPicker
+              visible={showHealthPicker}
+              onClose={() => setShowHealthPicker(false)}
+              title="Health Status / الحالة الصحية"
+              items={HEALTH_STATUS_DATA.map(h => ({ label: h.label, value: h.value, icon: h.icon }))}
+              selectedValue={healthStatus}
+              onSelect={setHealthStatus}
           />
       </View>
   );
