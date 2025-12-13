@@ -304,10 +304,20 @@ export const RegisterScreen = () => {
           <Text style={styles.stepSubtitle}>Physical characteristics</Text>
           
           <TouchableOpacity style={styles.pickerButton} onPress={() => setShowHeightPicker(true)}>
-              <Text style={styles.label}>Height</Text>
+              <Text style={styles.label}>Height / الطول</Text>
               <View style={styles.pickerValue}>
                   <Text style={styles.valueText}>
                       {height ? HEIGHT_OPTIONS.find(h => h.value === height)?.label : 'Select'}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowWeightPicker(true)}>
+              <Text style={styles.label}>Weight / الوزن</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {weight ? WEIGHT_OPTIONS.find(w => w.value === weight)?.label : 'Select'}
                   </Text>
                   <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
               </View>
@@ -336,10 +346,19 @@ export const RegisterScreen = () => {
           <SmartPicker
               visible={showHeightPicker}
               onClose={() => setShowHeightPicker(false)}
-              title="Select Height"
+              title="Select Height / الطول"
               items={HEIGHT_OPTIONS.map(h => ({ label: h.label, value: h.value }))}
               selectedValue={height}
               onSelect={setHeight}
+          />
+
+          <SmartPicker
+              visible={showWeightPicker}
+              onClose={() => setShowWeightPicker(false)}
+              title="Select Weight / الوزن"
+              items={WEIGHT_OPTIONS.map(w => ({ label: w.label, value: w.value }))}
+              selectedValue={weight}
+              onSelect={setWeight}
           />
 
           <SmartPicker
