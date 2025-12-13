@@ -6,7 +6,7 @@ import { useAuthStore } from '../../auth/store/authStore';
 import { router } from 'expo-router';
 import { useLanguage } from '../../../shared/i18n/LanguageContext';
 import { LinearGradient } from 'expo-linear-gradient';
-import { COUNTRIES, SubscriptionTier } from '../../../shared/types/user';
+import { COUNTRIES, SubscriptionTier, INTERESTS_DATA } from '../../../shared/types/user';
 
 const { width } = Dimensions.get('window');
 
