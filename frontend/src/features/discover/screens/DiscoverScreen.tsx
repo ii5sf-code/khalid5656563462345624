@@ -65,7 +65,7 @@ export const DiscoverScreen = () => {
         setCurrentIndex(prev => prev + 1);
     };
 
-    const currentProfile = profiles[currentIndex];
+    const currentProfile = profiles && profiles.length > currentIndex ? profiles[currentIndex] : null;
     const cardRotate = position.x.interpolate({ inputRange: [-SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2], outputRange: ['-10deg', '0deg', '10deg'] });
     const likeOpacity = position.x.interpolate({ inputRange: [0, SWIPE_THRESHOLD], outputRange: [0, 1] });
     const nopeOpacity = position.x.interpolate({ inputRange: [-SWIPE_THRESHOLD, 0], outputRange: [1, 0] });
