@@ -169,6 +169,7 @@ export const RegisterScreen = () => {
             gender, 
             country, city, nationality,
             height, skin_tone: skinTone,
+            health_status: healthStatus,
             religion, sect, 
             marital_status: maritalStatus, 
             marriage_type: marriageType,
