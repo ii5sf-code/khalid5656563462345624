@@ -86,6 +86,7 @@ export const RegisterScreen = () => {
   const [showMaritalPicker, setShowMaritalPicker] = useState(false);
   const [showNationalityPicker, setShowNationalityPicker] = useState(false);
   const [showHeightPicker, setShowHeightPicker] = useState(false);
+  const [showWeightPicker, setShowWeightPicker] = useState(false);
   const [showSkinTonePicker, setShowSkinTonePicker] = useState(false);
   const [showHealthPicker, setShowHealthPicker] = useState(false);
   const [showMarriageTypePicker, setShowMarriageTypePicker] = useState(false);
