@@ -361,5 +361,17 @@ const styles = StyleSheet.create({
         color: theme.colors.primary,
         textAlign: 'center',
         marginBottom: 10,
+    },
+    resetButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 16,
+        gap: 8,
+    },
+    resetText: {
+        color: theme.colors.error,
+        fontSize: 16,
+        fontWeight: '600',
     }
 });
