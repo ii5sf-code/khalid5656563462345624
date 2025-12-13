@@ -4,37 +4,26 @@ import { Ionicons, MaterialIcons, Feather, FontAwesome5 } from '@expo/vector-ico
 import { theme } from '../../../shared/theme/theme';
 import { useAuthStore } from '../../auth/store/authStore';
 import { router } from 'expo-router';
+import { useLanguage } from '../../../shared/i18n/LanguageContext';
 
 const { width } = Dimensions.get('window');
 
 export const ProfileScreen = () => {
   const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
+  const { t, isRTL } = useLanguage();
 
-  const handleLogout = async () => {
-    await logout();
-    router.replace('/auth/login');
-  };
+  const alignStyle = { flexDirection: isRTL ? 'row-reverse' : 'row' } as const;
+  const textAlignStyle = { textAlign: isRTL ? 'right' : 'left' } as const;
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Header Tabs */}
-        <View style={styles.headerTabs}>
+        <View style={[styles.headerTabs, alignStyle]}>
             <View style={styles.headerTabItem}>
-                 <Text style={[styles.headerTabText, styles.activeHeaderTabText]}>Menu</Text>
+                 <Text style={[styles.headerTabText, styles.activeHeaderTabText]}>{t('tab_menu')}</Text>
                  <View style={styles.activeDot} />
             </View>
-            <View style={styles.headerTabItem}>
-                 <Text style={styles.headerTabText}>Marriage</Text>
-            </View>
-        </View>
-
-        {/* Top Header Actions */}
-        <View style={styles.topActions}>
-            <TouchableOpacity style={styles.iconButton}>
-                <Ionicons name="notifications-outline" size={24} color={theme.colors.text} />
-            </TouchableOpacity>
         </View>
 
         {/* Profile Header (Large Image Style) */}
@@ -49,9 +38,9 @@ export const ProfileScreen = () => {
                 )}
                 
                 {/* Overlay Info */}
-                <View style={styles.overlayInfo}>
+                <View style={[styles.overlayInfo, { alignItems: isRTL ? 'flex-end' : 'flex-start' }]}>
                     <Text style={styles.nameAge}>{user?.name}, {user?.age}</Text>
-                    <View style={styles.locationRow}>
+                    <View style={[styles.locationRow, alignStyle]}>
                          <Ionicons name="location-sharp" size={16} color="#fff" />
                          <Text style={styles.locationText}>{user?.city}, {user?.country}</Text>
                     </View>
@@ -60,11 +49,11 @@ export const ProfileScreen = () => {
         </View>
 
         {/* Action Buttons */}
-        <View style={styles.actionRow}>
+        <View style={[styles.actionRow, alignStyle]}>
              <TouchableOpacity style={styles.editButton} onPress={() => router.push('/profile/edit')}>
-                 <Text style={styles.editButtonText}>Edit Profile</Text>
+                 <Text style={styles.editButtonText}>{t('edit_profile')}</Text>
              </TouchableOpacity>
-             <TouchableOpacity style={styles.settingsButton}>
+             <TouchableOpacity style={styles.settingsButton} onPress={() => router.push('/settings')}>
                   <Ionicons name="settings-outline" size={24} color={theme.colors.textSecondary} />
              </TouchableOpacity>
         </View>
@@ -72,28 +61,28 @@ export const ProfileScreen = () => {
         {/* Bio Section */}
         {user?.bio && (
             <View style={styles.section}>
-                <Text style={styles.sectionTitle}>About Me</Text>
-                <Text style={styles.bioText}>{user.bio}</Text>
+                <Text style={[styles.sectionTitle, textAlignStyle]}>{t('about_me')}</Text>
+                <Text style={[styles.bioText, textAlignStyle]}>{user.bio}</Text>
             </View>
         )}
 
         {/* Faith Section */}
         <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Faith</Text>
-            <View style={styles.tagsContainer}>
-                <Tag icon="moon" text={user?.religion} />
-                <Tag icon="book" text={user?.sect} />
-                <Tag icon="pray" text={user?.practising_level} />
+            <Text style={[styles.sectionTitle, textAlignStyle]}>{t('faith')}</Text>
+            <View style={[styles.tagsContainer, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <Tag icon="moon" text={user?.religion} isRTL={isRTL} />
+                <Tag icon="book" text={user?.sect} isRTL={isRTL} />
+                <Tag icon="pray" text={user?.practising_level} isRTL={isRTL} />
             </View>
         </View>
 
         {/* Lifestyle Section */}
         <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Lifestyle</Text>
-            <View style={styles.tagsContainer}>
-                <Tag icon="heart" text={user?.marital_status} />
-                <Tag icon="smoking" text={`Smoking: ${user?.smoking || 'No'}`} />
-                <Tag icon="wine-glass" text={`Drinking: ${user?.drinking || 'No'}`} />
+            <Text style={[styles.sectionTitle, textAlignStyle]}>{t('lifestyle')}</Text>
+            <View style={[styles.tagsContainer, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <Tag icon="heart" text={user?.marital_status} isRTL={isRTL} />
+                <Tag icon="smoking" text={`Smoking: ${user?.smoking || 'No'}`} isRTL={isRTL} />
+                <Tag icon="wine-glass" text={`Drinking: ${user?.drinking || 'No'}`} isRTL={isRTL} />
             </View>
         </View>
 
@@ -101,17 +90,13 @@ export const ProfileScreen = () => {
         <View style={styles.menuList}>
              <MenuItem 
                 icon={<MaterialIcons name="security" size={22} color={theme.colors.text} />} 
-                label="Help & Support" 
+                label={t('help_support')}
+                isRTL={isRTL}
             />
              <MenuItem 
                 icon={<Feather name="upload" size={22} color={theme.colors.text} />} 
-                label="Invite Friends" 
-            />
-             <MenuItem 
-                icon={<MaterialIcons name="logout" size={22} color={theme.colors.error} />} 
-                label="Logout"
-                onPress={handleLogout}
-                textColor={theme.colors.error}
+                label={t('invite_friends')}
+                isRTL={isRTL}
             />
         </View>
       </ScrollView>
@@ -119,23 +104,23 @@ export const ProfileScreen = () => {
   );
 }
 
-const Tag = ({ icon, text }: { icon: string, text?: string }) => {
+const Tag = ({ icon, text, isRTL }: { icon: string, text?: string, isRTL: boolean }) => {
     if (!text) return null;
     return (
-        <View style={styles.tag}>
-             <FontAwesome5 name={icon} size={14} color={theme.colors.primary} style={{ marginRight: 8 }} />
+        <View style={[styles.tag, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+             <FontAwesome5 name={icon} size={14} color={theme.colors.primary} style={{ [isRTL ? 'marginLeft' : 'marginRight']: 8 }} />
              <Text style={styles.tagText}>{text}</Text>
         </View>
     );
 }
 
-const MenuItem = ({ icon, label, onPress, textColor }: { icon: any, label: string, onPress?: () => void, textColor?: string }) => (
-    <TouchableOpacity style={styles.menuItem} onPress={onPress}>
-        <View style={styles.menuItemContent}>
+const MenuItem = ({ icon, label, onPress, textColor, isRTL }: { icon: any, label: string, onPress?: () => void, textColor?: string, isRTL: boolean }) => (
+    <TouchableOpacity style={[styles.menuItem, { flexDirection: isRTL ? 'row-reverse' : 'row' }]} onPress={onPress}>
+        <View style={[styles.menuItemContent, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             <View style={styles.menuIcon}>{icon}</View>
             <Text style={[styles.menuLabel, textColor ? { color: textColor } : {}]}>{label}</Text>
         </View>
-        <Ionicons name="chevron-forward" size={20} color={theme.colors.border} />
+        <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={20} color={theme.colors.border} />
     </TouchableOpacity>
 );
 
@@ -148,7 +133,6 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   headerTabs: {
-      flexDirection: 'row',
       justifyContent: 'center',
       paddingTop: 10,
       gap: 20,
@@ -216,7 +200,7 @@ const styles = StyleSheet.create({
       left: 0,
       right: 0,
       padding: 20,
-      backgroundColor: 'rgba(0,0,0,0.3)', // Gradient would be better
+      backgroundColor: 'rgba(0,0,0,0.3)', 
   },
   nameAge: {
       fontSize: 28,
@@ -225,8 +209,6 @@ const styles = StyleSheet.create({
       marginBottom: 4,
   },
   locationRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: 4,
   },
   locationText: {
@@ -235,7 +217,6 @@ const styles = StyleSheet.create({
       fontWeight: '500',
   },
   actionRow: {
-      flexDirection: 'row',
       paddingHorizontal: 16,
       gap: 12,
       marginBottom: 24,
@@ -274,12 +255,10 @@ const styles = StyleSheet.create({
       lineHeight: 24,
   },
   tagsContainer: {
-      flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 10,
   },
   tag: {
-      flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: theme.colors.backgroundSecondary,
       paddingHorizontal: 12,
@@ -296,7 +275,6 @@ const styles = StyleSheet.create({
       paddingHorizontal: 20,
   },
   menuItem: {
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingVertical: 16,
@@ -304,11 +282,10 @@ const styles = StyleSheet.create({
       borderBottomColor: theme.colors.border,
   },
   menuItemContent: {
-      flexDirection: 'row',
       alignItems: 'center',
   },
   menuIcon: {
-      marginRight: 16,
+      marginHorizontal: 16,
       width: 24,
       alignItems: 'center',
   },
