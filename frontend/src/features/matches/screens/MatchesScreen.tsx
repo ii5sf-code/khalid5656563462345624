@@ -30,11 +30,13 @@ export const MatchesScreen = () => {
             if (activeTab === 'matches') {
                 const res = await api.get(`/matches?token=${token}`);
                 setMatches(res.data || []);
-            } else if (activeTab === 'liked' && isPremium) {
+            } else if (activeTab === 'liked') {
                 const res = await api.get(`/likes/sent?token=${token}`);
+                console.log('Liked response:', res.data);
                 setLiked(res.data?.users || res.data || []);
-            } else if (activeTab === 'likesMe' && isPremium) {
+            } else if (activeTab === 'likesMe') {
                 const res = await api.get(`/likes/received?token=${token}`);
+                console.log('Likes me response:', res.data);
                 setLikesMe(res.data?.users || res.data || []);
             }
         } catch (e) {
