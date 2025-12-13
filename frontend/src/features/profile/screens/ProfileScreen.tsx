@@ -365,4 +365,21 @@ const styles = StyleSheet.create({
       fontWeight: '500',
       color: theme.colors.text,
   },
+  interestChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.colors.primaryLight,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: 24,
+      gap: 8,
+  },
+  interestIcon: {
+      fontSize: 18,
+  },
+  interestText: {
+      color: theme.colors.primary,
+      fontWeight: '600',
+      fontSize: 14,
+  },
 });
