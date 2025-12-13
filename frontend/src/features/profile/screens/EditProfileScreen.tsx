@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, ScrollView, Platform, KeyboardAvoidingView, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, ScrollView, Platform, KeyboardAvoidingView, Alert, Image, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
 import { theme } from '../../../shared/theme/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../auth/store/authStore';
+import * as ImagePicker from 'expo-image-picker';
 import { 
     MaritalStatus, PractisingLevel, 
     MARITAL_STATUS_DATA, EMPLOYMENT_DATA, EDUCATION_DATA, PERSONALITY_DATA,
