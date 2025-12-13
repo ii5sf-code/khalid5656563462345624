@@ -1,9 +1,11 @@
-import React from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, SafeAreaView, Dimensions } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, SafeAreaView, Dimensions, Alert, Modal } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { theme } from '../../../shared/theme/theme';
 import { COUNTRIES, INTERESTS_DATA, HEALTH_STATUS_DATA, SKIN_TONE_DATA } from '../../../shared/types/user';
+import { api } from '../../../shared/services/api';
+import { useAuthStore } from '../../auth/store/authStore';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
