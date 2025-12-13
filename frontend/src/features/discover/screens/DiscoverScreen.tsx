@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Image, Dimensions, TouchableOpacity, ActivityIndicator, Modal, Platform, SafeAreaView } from 'react-native';
+import { View, Text, StyleSheet, Image, Dimensions, TouchableOpacity, ActivityIndicator, Modal, Platform } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDiscoverStore } from '../store/discoverStore';
 import { theme } from '../../../shared/theme/theme';
 import { Ionicons, FontAwesome5, MaterialIcons } from '@expo/vector-icons';
@@ -12,7 +13,6 @@ import { Preferences } from '../../../shared/types/user';
 const { width, height } = Dimensions.get('window');
 
 const Card = ({ user, onSwipe }: { user: any, onSwipe: (dir: 'left' | 'right') => void }) => {
-    // ... Card logic remains same ...
     const x = useSharedValue(0);
     const rotation = useSharedValue(0);
 
@@ -134,7 +134,9 @@ export const DiscoverScreen = () => {
 
     return (
         <GestureHandlerRootView style={styles.container}>
-            <SafeAreaView style={{flex: 1}}>
+            <SafeAreaView style={{flex: 1}} edges={['top', 'left', 'right']}> 
+                {/* We handle bottom edge manually via footer padding to avoid double padding if tabs are present */}
+                
                 {/* Header */}
                 <View style={styles.header}>
                     <View style={styles.logoRow}>
@@ -221,7 +223,6 @@ export const DiscoverScreen = () => {
             {/* Match Modal */}
             <Modal visible={!!match} transparent animationType="fade">
                 <View style={styles.matchModal}>
-                    {/* ... Match Content Same as before ... */}
                     <View style={styles.matchContent}>
                         <View style={styles.matchHeader}>
                             <Text style={styles.matchTitle}>It's a Match!</Text>
@@ -267,6 +268,7 @@ const styles = StyleSheet.create({
         paddingTop: 10,
         paddingBottom: 10,
         backgroundColor: '#F5F7FA',
+        zIndex: 10, // Ensure header is above card
     },
     logoRow: {
         flexDirection: 'row',
@@ -287,10 +289,12 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
+        marginBottom: 10, // Add spacing before footer
     },
     footer: {
-        paddingBottom: 20,
+        paddingBottom: 20, // Keep padding for buttons
         paddingTop: 10,
+        zIndex: 20, // Ensure footer is above everything
     },
     deckContainer: {
         width: width,
@@ -300,7 +304,7 @@ const styles = StyleSheet.create({
     },
     card: {
         width: width * 0.92,
-        height: '92%', // Use percentage to respect flex container
+        height: '100%', 
         borderRadius: 24,
         ...theme.shadows.medium,
         position: 'absolute',
@@ -311,7 +315,6 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
         backgroundColor: '#fff',
     },
-    // ... rest styles same as before ...
     image: {
         width: '100%',
         height: '100%',

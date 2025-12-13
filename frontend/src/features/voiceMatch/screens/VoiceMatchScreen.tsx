@@ -12,6 +12,7 @@ import { FilterModal } from '../../discover/components/FilterModal';
 
 const { width } = Dimensions.get('window');
 
+// ... PulseCircle component ...
 const PulseCircle = ({ delay = 0 }) => {
     const scale = useSharedValue(1);
     const opacity = useSharedValue(0.3);
