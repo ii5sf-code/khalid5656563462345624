@@ -58,16 +58,148 @@ export enum MaritalStatus {
   SINGLE = "Single",
   DIVORCED = "Divorced",
   WIDOWED = "Widowed",
-  ANNULLED = "Annulled",
+  MARRIED = "Married",
+  ANNULLED = "Annulled"
+}
+
+// New Enums
+export enum MarriageType {
+  FIRST_MARRIAGE = "First Marriage",
+  SECOND_WIFE = "Second Wife (Polygamy)",
+  OPEN_TO_BOTH = "Open to Both"
+}
+
+export enum HasChildren {
+  NO = "No Children",
+  YES_LIVING_WITH = "Yes, living with me",
+  YES_NOT_LIVING = "Yes, not living with me",
+  PREFER_NOT_SAY = "Prefer not to say"
+}
+
+export enum EmploymentStatus {
+  EMPLOYED = "Employed",
+  SELF_EMPLOYED = "Self Employed",
+  BUSINESS_OWNER = "Business Owner",
+  RETIRED = "Retired",
+  STUDENT = "Student",
+  NOT_WORKING = "Not Working",
+  PREFER_NOT_SAY = "Prefer not to say"
+}
+
+export enum Education {
+  HIGH_SCHOOL = "High School",
+  BACHELORS = "Bachelor's Degree",
+  MASTERS = "Master's Degree",
+  DOCTORATE = "Doctorate/PhD",
   OTHER = "Other"
 }
 
+export enum Personality {
+  INTROVERT = "Introvert",
+  EXTROVERT = "Extrovert",
+  AMBIVERT = "Ambivert"
+}
+
+// Data arrays with icons
 export const RELIGION_DATA = [
   { label: "Islam", value: Religion.ISLAM, icon: "🕌" },
   { label: "Christianity", value: Religion.CHRISTIANITY, icon: "✝️" },
   { label: "Judaism", value: Religion.JUDAISM, icon: "✡️" },
   { label: "Other", value: Religion.OTHER, icon: "🌍" },
   { label: "Prefer not to say", value: Religion.PREFER_NOT_TO_SAY, icon: "😶" },
+];
+
+export const MARITAL_STATUS_DATA = [
+  { label: "Single", value: MaritalStatus.SINGLE, icon: "💍" },
+  { label: "Divorced", value: MaritalStatus.DIVORCED, icon: "📝" },
+  { label: "Widowed", value: MaritalStatus.WIDOWED, icon: "🕊️" },
+  { label: "Married", value: MaritalStatus.MARRIED, icon: "👫" },
+  { label: "Annulled", value: MaritalStatus.ANNULLED, icon: "📋" },
+];
+
+export const MARRIAGE_TYPE_DATA = [
+  { label: "First Marriage", value: MarriageType.FIRST_MARRIAGE, icon: "💒" },
+  { label: "Second Wife (Polygamy)", value: MarriageType.SECOND_WIFE, icon: "👨‍👩‍👧" },
+  { label: "Open to Both", value: MarriageType.OPEN_TO_BOTH, icon: "🤝" },
+];
+
+export const HAS_CHILDREN_DATA = [
+  { label: "No Children", value: HasChildren.NO, icon: "👤" },
+  { label: "Yes, living with me", value: HasChildren.YES_LIVING_WITH, icon: "👨‍👧‍👦" },
+  { label: "Yes, not living with me", value: HasChildren.YES_NOT_LIVING, icon: "👶" },
+  { label: "Prefer not to say", value: HasChildren.PREFER_NOT_SAY, icon: "😶" },
+];
+
+export const EMPLOYMENT_DATA = [
+  { label: "Employed", value: EmploymentStatus.EMPLOYED, icon: "💼" },
+  { label: "Self Employed", value: EmploymentStatus.SELF_EMPLOYED, icon: "🏠" },
+  { label: "Business Owner", value: EmploymentStatus.BUSINESS_OWNER, icon: "🏢" },
+  { label: "Retired", value: EmploymentStatus.RETIRED, icon: "🌴" },
+  { label: "Student", value: EmploymentStatus.STUDENT, icon: "🎓" },
+  { label: "Not Working", value: EmploymentStatus.NOT_WORKING, icon: "🏡" },
+  { label: "Prefer not to say", value: EmploymentStatus.PREFER_NOT_SAY, icon: "😶" },
+];
+
+export const EDUCATION_DATA = [
+  { label: "High School", value: Education.HIGH_SCHOOL, icon: "🏫" },
+  { label: "Bachelor's Degree", value: Education.BACHELORS, icon: "🎓" },
+  { label: "Master's Degree", value: Education.MASTERS, icon: "📚" },
+  { label: "Doctorate/PhD", value: Education.DOCTORATE, icon: "🎖️" },
+  { label: "Other", value: Education.OTHER, icon: "📖" },
+];
+
+export const PERSONALITY_DATA = [
+  { label: "Introvert", value: Personality.INTROVERT, icon: "🤫" },
+  { label: "Extrovert", value: Personality.EXTROVERT, icon: "🎉" },
+  { label: "Ambivert", value: Personality.AMBIVERT, icon: "⚖️" },
+];
+
+export const HEIGHT_OPTIONS = Array.from({ length: 61 }, (_, i) => {
+  const cm = 140 + i;
+  const feet = Math.floor(cm / 30.48);
+  const inches = Math.round((cm / 30.48 - feet) * 12);
+  return { label: `${cm} cm (${feet}'${inches}")`, value: cm };
+});
+
+export const SKIN_TONE_DATA = [
+  { label: "Fair", value: "Fair", icon: "🏻" },
+  { label: "Light", value: "Light", icon: "🏼" },
+  { label: "Medium", value: "Medium", icon: "🏽" },
+  { label: "Olive", value: "Olive", icon: "🏽" },
+  { label: "Tan", value: "Tan", icon: "🏾" },
+  { label: "Dark", value: "Dark", icon: "🏿" },
+  { label: "Prefer not to say", value: "Prefer not to say", icon: "😶" },
+];
+
+export const LANGUAGES_DATA = [
+  { label: "Arabic", value: "Arabic", icon: "🇸🇦" },
+  { label: "English", value: "English", icon: "🇬🇧" },
+  { label: "French", value: "French", icon: "🇫🇷" },
+  { label: "Spanish", value: "Spanish", icon: "🇪🇸" },
+  { label: "German", value: "German", icon: "🇩🇪" },
+  { label: "Turkish", value: "Turkish", icon: "🇹🇷" },
+  { label: "Urdu", value: "Urdu", icon: "🇵🇰" },
+  { label: "Hindi", value: "Hindi", icon: "🇮🇳" },
+  { label: "Indonesian", value: "Indonesian", icon: "🇮🇩" },
+  { label: "Malay", value: "Malay", icon: "🇲🇾" },
+  { label: "Bengali", value: "Bengali", icon: "🇧🇩" },
+  { label: "Persian", value: "Persian", icon: "🇮🇷" },
+  { label: "Swahili", value: "Swahili", icon: "🇰🇪" },
+  { label: "Portuguese", value: "Portuguese", icon: "🇵🇹" },
+  { label: "Italian", value: "Italian", icon: "🇮🇹" },
+  { label: "Dutch", value: "Dutch", icon: "🇳🇱" },
+  { label: "Russian", value: "Russian", icon: "🇷🇺" },
+  { label: "Chinese", value: "Chinese", icon: "🇨🇳" },
+  { label: "Japanese", value: "Japanese", icon: "🇯🇵" },
+  { label: "Korean", value: "Korean", icon: "🇰🇷" },
+];
+
+export const FUTURE_PLANS_DATA = [
+  { label: "Want children soon", value: "Want children soon", icon: "👶" },
+  { label: "Want children later", value: "Want children later", icon: "🕐" },
+  { label: "Don't want children", value: "Don't want children", icon: "🚫" },
+  { label: "Open to discussion", value: "Open to discussion", icon: "💬" },
+  { label: "Already have enough", value: "Already have enough", icon: "✅" },
 ];
 
 export const INTERESTS_DATA = [
@@ -161,31 +293,57 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  dob: string; // ISO Date String (YYYY-MM-DD)
+  dob: string;
   age: number;
   gender: Gender;
   
+  // Location
   country: string; 
   city: string; 
   nationality: string; 
   
+  // Faith
   religion: Religion;
   sect: Sect;
-  marital_status: MaritalStatus;
-  looking_for: string;
-  interests: string[]; // List of interest values
-  avatar?: string;
-  
-  bio?: string;
-  photos?: string[];
   practising_level?: PractisingLevel;
   prayer_frequency?: PrayerFrequency;
   
+  // Marital & Family
+  marital_status: MaritalStatus;
+  marriage_type?: MarriageType;
+  has_children?: HasChildren;
+  looking_for: string;
+  future_plans?: string;
+  
+  // Appearance
+  height?: number;
+  skin_tone?: string;
+  
+  // Work & Education
+  employment?: EmploymentStatus;
+  job_title?: string;
+  education?: Education;
+  
+  // Personality & Lifestyle
+  personality?: Personality;
+  languages?: string[];
+  interests: string[];
+  bio?: string;
+  
+  // Media
+  avatar?: string;
+  photos?: string[];
+  
+  // Subscription
   subscription_tier: SubscriptionTier;
   is_trial: boolean;
   subscription_expiry: string; 
 
   preferences?: Preferences;
+  
+  // Habits
+  smoking?: string;
+  drinking?: string;
 }
 
 export interface AuthResponse {
