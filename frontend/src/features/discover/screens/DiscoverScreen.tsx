@@ -267,14 +267,15 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         color: '#4CD964',
     },
-    infoGradient: {
+    infoOverlay: {
         position: 'absolute',
         bottom: 0,
         left: 0,
         right: 0,
-        paddingTop: 100,
+        paddingTop: 80,
         paddingBottom: 20,
         paddingHorizontal: 20,
+        backgroundColor: 'rgba(0,0,0,0.6)',
     },
     topTags: {
         flexDirection: 'row',
