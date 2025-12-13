@@ -335,8 +335,9 @@ async def update_user_me(user_update: UserUpdate, token: str):
 
 @api_router.post("/seed")
 async def seed_users():
-    if await db.users.count_documents({}) > 5:
-        return {"message": "Already seeded"}
+    count = await db.users.count_documents({})
+    if count >= 10:
+        return {"message": "Already seeded", "count": count}
     names = ["Ahmed", "Sarah", "Mohammed", "Fatima", "Ali", "Zainab", "Omar", "Aisha", "Yusuf", "Mariam"]
     countries = ["United Kingdom", "United Arab Emirates", "United States", "Egypt", "Canada"]
     cities = ["London", "Dubai", "New York", "Cairo", "Toronto"]
