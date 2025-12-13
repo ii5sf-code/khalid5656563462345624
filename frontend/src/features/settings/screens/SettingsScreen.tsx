@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, ScrollView, Switch, Alert } from 'react-native';
 import { theme } from '../../../shared/theme/theme';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useAuthStore } from '../../auth/store/authStore';
 import { useLanguage } from '../../../shared/i18n/LanguageContext';
+import * as SecureStore from 'expo-secure-store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 export const SettingsScreen = () => {
     const logout = useAuthStore(state => state.logout);
@@ -18,6 +21,35 @@ export const SettingsScreen = () => {
     const toggleLanguage = () => {
         const newLang = language === 'en' ? 'ar' : 'en';
         setLanguage(newLang);
+    };
+
+    const handleResetApp = async () => {
+        Alert.alert(
+            "Reset App",
+            "This will clear all data and restart the app. Are you sure?",
+            [
+                { text: "Cancel", style: "cancel" },
+                {
+                    text: "Reset",
+                    style: "destructive",
+                    onPress: async () => {
+                        try {
+                            if (Platform.OS !== 'web') {
+                                await SecureStore.deleteItemAsync('token');
+                            } else {
+                                localStorage.removeItem('token');
+                            }
+                            await AsyncStorage.clear();
+                            // Reload app logic can be simulated by pushing to auth
+                            // In a real app we might use Updates.reloadAsync()
+                            router.replace('/'); 
+                        } catch (e) {
+                            console.error(e);
+                        }
+                    }
+                }
+            ]
+        );
     };
 
     const alignStyle = { flexDirection: isRTL ? 'row-reverse' : 'row' } as const;
@@ -84,6 +116,12 @@ export const SettingsScreen = () => {
                     </TouchableOpacity>
                 </View>
 
+                {/* Debug Section */}
+                <Text style={[styles.sectionTitle, textAlignStyle, {marginTop: 30}]}>Debug</Text>
+                <TouchableOpacity style={styles.resetButton} onPress={handleResetApp}>
+                    <Text style={styles.resetText}>Reset App (For Testing)</Text>
+                </TouchableOpacity>
+
                 {/* Logout */}
                 <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
                     <Text style={styles.logoutText}>{t('logout')}</Text>
@@ -118,6 +156,7 @@ const styles = StyleSheet.create({
     },
     content: {
         padding: 20,
+        paddingBottom: 40,
     },
     sectionTitle: {
         fontSize: 14,
@@ -144,7 +183,7 @@ const styles = StyleSheet.create({
         color: theme.colors.text,
     },
     logoutButton: {
-        marginTop: 30,
+        marginTop: 20,
         backgroundColor: '#fff',
         padding: 16,
         borderRadius: theme.borderRadius.m,
@@ -154,6 +193,19 @@ const styles = StyleSheet.create({
     },
     logoutText: {
         color: theme.colors.error,
+        fontWeight: 'bold',
+        fontSize: 16,
+    },
+    resetButton: {
+        backgroundColor: '#FFEBEE',
+        padding: 16,
+        borderRadius: theme.borderRadius.m,
+        alignItems: 'center',
+        borderWidth: 1,
+        borderColor: '#FFCDD2',
+    },
+    resetText: {
+        color: '#D32F2F',
         fontWeight: 'bold',
         fontSize: 16,
     },
