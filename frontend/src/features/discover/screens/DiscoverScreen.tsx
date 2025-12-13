@@ -26,7 +26,11 @@ export const DiscoverScreen = () => {
 
     const panResponder = useRef(
         PanResponder.create({
-            onMoveShouldSetPanResponder: () => true,
+            onStartShouldSetPanResponder: () => false,
+            onMoveShouldSetPanResponder: (_, gesture) => {
+                // Only capture horizontal swipes, not taps
+                return Math.abs(gesture.dx) > 10 || Math.abs(gesture.dy) > 10;
+            },
             onPanResponderMove: (_, gesture) => {
                 position.setValue({ x: gesture.dx, y: gesture.dy });
             },
