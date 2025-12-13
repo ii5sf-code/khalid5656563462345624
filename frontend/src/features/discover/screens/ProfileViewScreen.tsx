@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         padding: 20,
-        backgroundImage: 'linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 100%)',
+        backgroundColor: 'rgba(0,0,0,0.6)',
     },
     nameAge: {
         fontSize: 32,
