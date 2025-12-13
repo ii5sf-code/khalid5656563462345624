@@ -171,7 +171,7 @@ export const DiscoverScreen = () => {
                         {currentProfile.bio && (
                             <Text style={styles.bioText} numberOfLines={2}>{currentProfile.bio}</Text>
                         )}
-                    </LinearGradient>
+                    </View>
                 </Animated.View>
             </View>
 
