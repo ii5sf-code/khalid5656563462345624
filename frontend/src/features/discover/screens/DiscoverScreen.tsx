@@ -134,7 +134,7 @@ export const DiscoverScreen = () => {
                     </Animated.View>
 
                     {/* Info Overlay - Bottom */}
-                    <Pressable onPress={openProfile} style={styles.infoOverlay}>
+                    <TouchableOpacity onPress={openProfile} style={styles.infoOverlay} activeOpacity={0.9}>
                         {/* Top Info Tags */}
                         <View style={styles.topTags}>
                             <View style={styles.tagPill}>
