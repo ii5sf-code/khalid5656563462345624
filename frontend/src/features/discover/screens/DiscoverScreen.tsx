@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Image, Dimensions, TouchableOpacity, ActivityIndicator, Modal, Platform } from 'react-native';
+import { View, Text, StyleSheet, Image, Dimensions, TouchableOpacity, ActivityIndicator, Modal, Platform, SafeAreaView } from 'react-native';
 import { useDiscoverStore } from '../store/discoverStore';
 import { theme } from '../../../shared/theme/theme';
 import { Ionicons, FontAwesome5, MaterialIcons } from '@expo/vector-icons';
 import { GestureHandlerRootView, PanGestureHandler } from 'react-native-gesture-handler';
 import Animated, { useAnimatedGestureHandler, useAnimatedStyle, useSharedValue, withSpring, runOnJS, interpolate, Extrapolate, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
+import { FilterModal } from '../components/FilterModal';
+import { Preferences } from '../../../shared/types/user';
 
 const { width, height } = Dimensions.get('window');
 
 const Card = ({ user, onSwipe }: { user: any, onSwipe: (dir: 'left' | 'right') => void }) => {
+    // ... Card logic remains same ...
     const x = useSharedValue(0);
     const rotation = useSharedValue(0);
 
@@ -52,7 +55,6 @@ const Card = ({ user, onSwipe }: { user: any, onSwipe: (dir: 'left' | 'right') =
         <PanGestureHandler onGestureEvent={gestureHandler}>
             <Animated.View style={[styles.card, animatedStyle]}>
                 <View style={styles.cardInner}>
-                    {/* Image */}
                     {user.avatar || user.photos?.[0] ? (
                         <Image source={{ uri: user.avatar || user.photos[0] }} style={styles.image} />
                     ) : (
@@ -61,7 +63,6 @@ const Card = ({ user, onSwipe }: { user: any, onSwipe: (dir: 'left' | 'right') =
                         </View>
                     )}
                     
-                    {/* Overlays */}
                     <Animated.View style={[styles.overlay, styles.likeOverlay, likeOpacityStyle]}>
                         <Text style={styles.likeText}>LIKE</Text>
                     </Animated.View>
@@ -69,7 +70,6 @@ const Card = ({ user, onSwipe }: { user: any, onSwipe: (dir: 'left' | 'right') =
                         <Text style={styles.nopeText}>NOPE</Text>
                     </Animated.View>
 
-                    {/* Gradient & Info */}
                     <LinearGradient
                         colors={['transparent', 'rgba(0,0,0,0.8)']}
                         style={styles.gradient}
@@ -105,10 +105,23 @@ const Card = ({ user, onSwipe }: { user: any, onSwipe: (dir: 'left' | 'right') =
 
 export const DiscoverScreen = () => {
     const { recommendations, fetchRecommendations, loading, swipe, match, clearMatch } = useDiscoverStore();
+    const [showFilters, setShowFilters] = useState(false);
+    const [filters, setFilters] = useState<Preferences>({
+        age_min: 18,
+        age_max: 50,
+        preferred_religions: [],
+        preferred_sects: [],
+        preferred_countries: []
+    });
 
     useEffect(() => {
-        fetchRecommendations();
+        fetchRecommendations(filters);
     }, []);
+
+    const handleApplyFilters = (newFilters: Preferences) => {
+        setFilters(newFilters);
+        fetchRecommendations(newFilters);
+    };
 
     const handleSwipe = (direction: 'left' | 'right') => {
         if (recommendations.length > 0) {
@@ -116,89 +129,99 @@ export const DiscoverScreen = () => {
         }
     };
 
-    if (loading && recommendations.length === 0) {
-        return (
-            <View style={styles.centerContainer}>
-                <ActivityIndicator size="large" color={theme.colors.primary} />
-                <Text style={styles.loadingText}>Finding people nearby...</Text>
-            </View>
-        );
-    }
-
-    if (recommendations.length === 0) {
-        return (
-            <View style={styles.centerContainer}>
-                <View style={styles.emptyIconCircle}>
-                    <Ionicons name="people" size={50} color={theme.colors.textLight} />
-                </View>
-                <Text style={styles.emptyTitle}>No more profiles</Text>
-                <Text style={styles.emptySubtitle}>Check back later or adjust your filters.</Text>
-                <TouchableOpacity onPress={fetchRecommendations} style={styles.refreshButton}>
-                    <Text style={styles.refreshButtonText}>Refresh</Text>
-                </TouchableOpacity>
-            </View>
-        );
-    }
-
     const topCard = recommendations[0];
     const nextCard = recommendations.length > 1 ? recommendations[1] : null;
 
     return (
         <GestureHandlerRootView style={styles.container}>
-            {/* Header */}
-            <View style={styles.header}>
-                <View style={styles.logoRow}>
-                    <Text style={styles.headerTitle}>Halal</Text>
-                    <Text style={[styles.headerTitle, {color: theme.colors.primary}]}>Voice</Text>
+            <SafeAreaView style={{flex: 1}}>
+                {/* Header */}
+                <View style={styles.header}>
+                    <View style={styles.logoRow}>
+                        <Text style={styles.headerTitle}>Halal</Text>
+                        <Text style={[styles.headerTitle, {color: theme.colors.primary}]}>Voice</Text>
+                    </View>
+                    <TouchableOpacity style={styles.filterButton} onPress={() => setShowFilters(true)}>
+                        <Ionicons name="options-outline" size={24} color={theme.colors.text} />
+                    </TouchableOpacity>
                 </View>
-                <TouchableOpacity style={styles.filterButton}>
-                    <Ionicons name="options-outline" size={24} color={theme.colors.text} />
-                </TouchableOpacity>
-            </View>
 
-            <View style={styles.deckContainer}>
-                {nextCard && (
-                    <View style={[styles.card, styles.nextCard]}>
-                        <View style={styles.cardInner}>
-                             {nextCard.avatar ? (
-                                <Image source={{ uri: nextCard.avatar }} style={styles.image} />
-                            ) : (
-                                <View style={[styles.image, styles.placeholder]}>
-                                     <Text style={{fontSize: 80}}>👤</Text>
+                {/* Main Content Area */}
+                <View style={styles.contentArea}>
+                    {loading && recommendations.length === 0 ? (
+                        <View style={styles.centerContainer}>
+                            <ActivityIndicator size="large" color={theme.colors.primary} />
+                            <Text style={styles.loadingText}>Finding people nearby...</Text>
+                        </View>
+                    ) : recommendations.length === 0 ? (
+                        <View style={styles.centerContainer}>
+                            <View style={styles.emptyIconCircle}>
+                                <Ionicons name="people" size={50} color={theme.colors.textLight} />
+                            </View>
+                            <Text style={styles.emptyTitle}>No more profiles</Text>
+                            <Text style={styles.emptySubtitle}>Check back later or adjust your filters.</Text>
+                            <TouchableOpacity onPress={() => fetchRecommendations(filters)} style={styles.refreshButton}>
+                                <Text style={styles.refreshButtonText}>Refresh</Text>
+                            </TouchableOpacity>
+                        </View>
+                    ) : (
+                        <View style={styles.deckContainer}>
+                            {nextCard && (
+                                <View style={[styles.card, styles.nextCard]}>
+                                    <View style={styles.cardInner}>
+                                        {nextCard.avatar ? (
+                                            <Image source={{ uri: nextCard.avatar }} style={styles.image} />
+                                        ) : (
+                                            <View style={[styles.image, styles.placeholder]}>
+                                                <Text style={{fontSize: 80}}>👤</Text>
+                                            </View>
+                                        )}
+                                        <LinearGradient colors={['transparent', 'rgba(0,0,0,0.5)']} style={styles.gradient} />
+                                    </View>
                                 </View>
                             )}
-                            <LinearGradient colors={['transparent', 'rgba(0,0,0,0.5)']} style={styles.gradient} />
+                            
+                            {topCard && (
+                                <Card 
+                                    key={topCard.id} 
+                                    user={topCard} 
+                                    onSwipe={handleSwipe} 
+                                />
+                            )}
                         </View>
-                    </View>
-                )}
-                
-                {topCard && (
-                    <Card 
-                        key={topCard.id} 
-                        user={topCard} 
-                        onSwipe={handleSwipe} 
-                    />
-                )}
-            </View>
+                    )}
+                </View>
 
-            {/* Controls */}
-            <View style={styles.controls}>
-                <TouchableOpacity style={[styles.controlButton, styles.passButton]} onPress={() => handleSwipe('left')}>
-                    <Ionicons name="close" size={32} color="#FF4D4D" />
-                </TouchableOpacity>
-                
-                <TouchableOpacity style={[styles.controlButton, styles.superButton]}>
-                    <Ionicons name="star" size={22} color="#fff" />
-                </TouchableOpacity>
-                
-                <TouchableOpacity style={[styles.controlButton, styles.likeButton]} onPress={() => handleSwipe('right')}>
-                    <Ionicons name="heart" size={32} color="#00C853" />
-                </TouchableOpacity>
-            </View>
+                {/* Controls Footer */}
+                <View style={styles.footer}>
+                    <View style={styles.controls}>
+                        <TouchableOpacity style={[styles.controlButton, styles.passButton]} onPress={() => handleSwipe('left')}>
+                            <Ionicons name="close" size={32} color="#FF4D4D" />
+                        </TouchableOpacity>
+                        
+                        <TouchableOpacity style={[styles.controlButton, styles.superButton]}>
+                            <Ionicons name="star" size={22} color="#fff" />
+                        </TouchableOpacity>
+                        
+                        <TouchableOpacity style={[styles.controlButton, styles.likeButton]} onPress={() => handleSwipe('right')}>
+                            <Ionicons name="heart" size={32} color="#00C853" />
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </SafeAreaView>
+
+            {/* Filter Modal */}
+            <FilterModal 
+                visible={showFilters} 
+                onClose={() => setShowFilters(false)} 
+                filters={filters}
+                onApply={handleApplyFilters}
+            />
 
             {/* Match Modal */}
             <Modal visible={!!match} transparent animationType="fade">
                 <View style={styles.matchModal}>
+                    {/* ... Match Content Same as before ... */}
                     <View style={styles.matchContent}>
                         <View style={styles.matchHeader}>
                             <Text style={styles.matchTitle}>It's a Match!</Text>
@@ -234,20 +257,14 @@ export const DiscoverScreen = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#F5F7FA', // Slightly gray background
-    },
-    centerContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 20,
+        backgroundColor: '#F5F7FA',
     },
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
         paddingHorizontal: 20,
-        paddingTop: Platform.OS === 'android' ? 40 : 10,
+        paddingTop: 10,
         paddingBottom: 10,
         backgroundColor: '#F5F7FA',
     },
@@ -266,16 +283,24 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         ...theme.shadows.soft,
     },
-    deckContainer: {
+    contentArea: {
         flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    footer: {
+        paddingBottom: 20,
+        paddingTop: 10,
+    },
+    deckContainer: {
+        width: width,
+        height: '100%',
         alignItems: 'center',
         justifyContent: 'center',
-        marginVertical: 10,
     },
     card: {
         width: width * 0.92,
-        height: '100%',
-        maxHeight: height * 0.7,
+        height: '92%', // Use percentage to respect flex container
         borderRadius: 24,
         ...theme.shadows.medium,
         position: 'absolute',
@@ -286,11 +311,7 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
         backgroundColor: '#fff',
     },
-    nextCard: {
-        transform: [{ scale: 0.96 }, { translateY: 12 }],
-        zIndex: -1,
-        opacity: 0.8,
-    },
+    // ... rest styles same as before ...
     image: {
         width: '100%',
         height: '100%',
@@ -361,76 +382,12 @@ const styles = StyleSheet.create({
         fontSize: 13,
         fontWeight: '600',
     },
-    
-    // Controls
-    controls: {
-        flexDirection: 'row',
+    centerContainer: {
+        flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        paddingBottom: Platform.OS === 'ios' ? 20 : 30,
-        paddingTop: 10,
-        gap: 25,
+        padding: 20,
     },
-    controlButton: {
-        width: 64,
-        height: 64,
-        borderRadius: 32,
-        justifyContent: 'center',
-        alignItems: 'center',
-        backgroundColor: '#fff',
-        ...theme.shadows.medium,
-    },
-    passButton: {
-        borderWidth: 1,
-        borderColor: '#FFEAEA',
-    },
-    likeButton: {
-        borderWidth: 1,
-        borderColor: '#E8F5E9',
-    },
-    superButton: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: '#2196F3',
-        marginTop: 10,
-        elevation: 6,
-    },
-    
-    // Overlays
-    overlay: {
-        position: 'absolute',
-        top: 50,
-        paddingHorizontal: 20,
-        paddingVertical: 8,
-        borderWidth: 4,
-        borderRadius: 12,
-        zIndex: 10,
-    },
-    likeOverlay: {
-        left: 40,
-        borderColor: '#00C853',
-        transform: [{ rotate: '-15deg' }],
-    },
-    nopeOverlay: {
-        right: 40,
-        borderColor: '#FF4D4D',
-        transform: [{ rotate: '15deg' }],
-    },
-    likeText: {
-        fontSize: 32,
-        fontWeight: '900',
-        color: '#00C853',
-        letterSpacing: 2,
-    },
-    nopeText: {
-        fontSize: 32,
-        fontWeight: '900',
-        color: '#FF4D4D',
-        letterSpacing: 2,
-    },
-
-    // Empty State
     emptyIconCircle: {
         width: 100,
         height: 100,
@@ -471,8 +428,73 @@ const styles = StyleSheet.create({
         fontWeight: '700',
         fontSize: 16,
     },
-
-    // Match Modal
+    controls: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: 25,
+    },
+    controlButton: {
+        width: 64,
+        height: 64,
+        borderRadius: 32,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#fff',
+        ...theme.shadows.medium,
+    },
+    passButton: {
+        borderWidth: 1,
+        borderColor: '#FFEAEA',
+    },
+    likeButton: {
+        borderWidth: 1,
+        borderColor: '#E8F5E9',
+    },
+    superButton: {
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        backgroundColor: '#2196F3',
+        marginTop: 10,
+        elevation: 6,
+    },
+    overlay: {
+        position: 'absolute',
+        top: 50,
+        paddingHorizontal: 20,
+        paddingVertical: 8,
+        borderWidth: 4,
+        borderRadius: 12,
+        zIndex: 10,
+    },
+    likeOverlay: {
+        left: 40,
+        borderColor: '#00C853',
+        transform: [{ rotate: '-15deg' }],
+    },
+    nopeOverlay: {
+        right: 40,
+        borderColor: '#FF4D4D',
+        transform: [{ rotate: '15deg' }],
+    },
+    likeText: {
+        fontSize: 32,
+        fontWeight: '900',
+        color: '#00C853',
+        letterSpacing: 2,
+    },
+    nopeText: {
+        fontSize: 32,
+        fontWeight: '900',
+        color: '#FF4D4D',
+        letterSpacing: 2,
+    },
+    nextCard: {
+        transform: [{ scale: 0.96 }, { translateY: 12 }],
+        zIndex: -1,
+        opacity: 0.8,
+    },
     matchModal: {
         flex: 1,
         backgroundColor: 'rgba(0,0,0,0.85)',

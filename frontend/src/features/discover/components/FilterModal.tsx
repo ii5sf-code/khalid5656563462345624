@@ -1,0 +1,256 @@
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, Dimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { theme } from '../../../shared/theme/theme';
+import { SmartPicker } from '../../../shared/components/SmartPicker';
+import { Religion, Sect, RELIGION_DATA, RELIGION_SECT_MAP, COUNTRIES, Preferences } from '../../../shared/types/user';
+import Slider from '@react-native-community/slider';
+
+const { height } = Dimensions.get('window');
+
+interface FilterModalProps {
+    visible: boolean;
+    onClose: () => void;
+    filters: Preferences;
+    onApply: (filters: Preferences) => void;
+}
+
+export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalProps) => {
+    const [localFilters, setLocalFilters] = useState<Preferences>(filters);
+    
+    // Pickers State
+    const [showReligionPicker, setShowReligionPicker] = useState(false);
+    const [showSectPicker, setShowSectPicker] = useState(false);
+    const [showCountryPicker, setShowCountryPicker] = useState(false);
+
+    const handleApply = () => {
+        onApply(localFilters);
+        onClose();
+    };
+
+    const updateFilter = (key: keyof Preferences, value: any) => {
+        setLocalFilters(prev => ({ ...prev, [key]: value }));
+    };
+
+    const handleReligionSelect = (val: Religion) => {
+        // Reset sect if religion changes
+        setLocalFilters(prev => ({ 
+            ...prev, 
+            preferred_religions: [val], 
+            preferred_sects: [] 
+        }));
+    };
+
+    const availableSects = localFilters.preferred_religions.length > 0 
+        ? (RELIGION_SECT_MAP[localFilters.preferred_religions[0]] || []) 
+        : [];
+
+    return (
+        <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
+            <View style={styles.container}>
+                {/* Header */}
+                <View style={styles.header}>
+                    <TouchableOpacity onPress={onClose}>
+                        <Text style={styles.closeText}>Cancel</Text>
+                    </TouchableOpacity>
+                    <Text style={styles.headerTitle}>Filters</Text>
+                    <TouchableOpacity onPress={handleApply}>
+                        <Text style={styles.applyText}>Apply</Text>
+                    </TouchableOpacity>
+                </View>
+
+                <ScrollView contentContainerStyle={styles.content}>
+                    
+                    {/* Age Range */}
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>Age Range</Text>
+                        <Text style={styles.rangeText}>{localFilters.age_min} - {localFilters.age_max}</Text>
+                        <View style={styles.sliderContainer}>
+                            <Text style={styles.sliderLabel}>Min: {localFilters.age_min}</Text>
+                            <Slider
+                                style={{flex: 1}}
+                                minimumValue={18}
+                                maximumValue={60}
+                                step={1}
+                                value={localFilters.age_min}
+                                onValueChange={(val) => updateFilter('age_min', val)}
+                                minimumTrackTintColor={theme.colors.primary}
+                            />
+                        </View>
+                        <View style={styles.sliderContainer}>
+                            <Text style={styles.sliderLabel}>Max: {localFilters.age_max}</Text>
+                            <Slider
+                                style={{flex: 1}}
+                                minimumValue={18}
+                                maximumValue={100}
+                                step={1}
+                                value={localFilters.age_max}
+                                onValueChange={(val) => updateFilter('age_max', val)}
+                                minimumTrackTintColor={theme.colors.primary}
+                            />
+                        </View>
+                    </View>
+
+                    {/* Religion */}
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>Faith</Text>
+                        <TouchableOpacity style={styles.pickerButton} onPress={() => setShowReligionPicker(true)}>
+                            <Text style={styles.label}>Religion</Text>
+                            <View style={styles.valueRow}>
+                                <Text style={styles.value}>
+                                    {localFilters.preferred_religions[0] || 'Any'}
+                                </Text>
+                                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+                            </View>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity 
+                            style={[styles.pickerButton, availableSects.length === 0 && styles.disabled]} 
+                            onPress={() => availableSects.length > 0 && setShowSectPicker(true)}
+                            disabled={availableSects.length === 0}
+                        >
+                            <Text style={styles.label}>Denomination</Text>
+                            <View style={styles.valueRow}>
+                                <Text style={styles.value}>
+                                    {localFilters.preferred_sects[0] || 'Any'}
+                                </Text>
+                                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+                            </View>
+                        </TouchableOpacity>
+                    </View>
+
+                    {/* Country */}
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>Location</Text>
+                        <TouchableOpacity style={styles.pickerButton} onPress={() => setShowCountryPicker(true)}>
+                            <Text style={styles.label}>Country</Text>
+                            <View style={styles.valueRow}>
+                                <Text style={styles.value}>
+                                    {localFilters.preferred_countries[0] === 'ANY' ? 'Anywhere 🌍' : localFilters.preferred_countries[0] || 'Anywhere 🌍'}
+                                </Text>
+                                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+                            </View>
+                        </TouchableOpacity>
+                    </View>
+
+                </ScrollView>
+
+                {/* Pickers */}
+                <SmartPicker
+                    visible={showReligionPicker}
+                    onClose={() => setShowReligionPicker(false)}
+                    title="Filter by Religion"
+                    items={[{label: "Any", value: "ANY", icon: "🌍"}, ...RELIGION_DATA]}
+                    selectedValue={localFilters.preferred_religions[0]}
+                    onSelect={(val) => handleReligionSelect(val === 'ANY' ? '' : val)}
+                />
+
+                <SmartPicker
+                    visible={showSectPicker}
+                    onClose={() => setShowSectPicker(false)}
+                    title="Filter by Denomination"
+                    items={[{label: "Any", value: "ANY"}, ...availableSects]}
+                    selectedValue={localFilters.preferred_sects[0]}
+                    onSelect={(val) => updateFilter('preferred_sects', val === 'ANY' ? [] : [val])}
+                />
+
+                <SmartPicker
+                    visible={showCountryPicker}
+                    onClose={() => setShowCountryPicker(false)}
+                    title="Filter by Country"
+                    items={[...COUNTRIES]}
+                    selectedValue={localFilters.preferred_countries[0] || 'ANY'}
+                    onSelect={(val) => updateFilter('preferred_countries', val === 'ANY' ? [] : [val])}
+                />
+            </View>
+        </Modal>
+    );
+};
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#F5F7FA',
+    },
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: 16,
+        backgroundColor: '#fff',
+        borderBottomWidth: 1,
+        borderBottomColor: '#E0E0E0',
+    },
+    headerTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+    },
+    closeText: {
+        fontSize: 16,
+        color: theme.colors.textSecondary,
+    },
+    applyText: {
+        fontSize: 16,
+        fontWeight: 'bold',
+        color: theme.colors.primary,
+    },
+    content: {
+        padding: 20,
+    },
+    section: {
+        backgroundColor: '#fff',
+        borderRadius: 16,
+        padding: 16,
+        marginBottom: 20,
+        ...theme.shadows.soft,
+    },
+    sectionTitle: {
+        fontSize: 14,
+        fontWeight: '700',
+        color: theme.colors.textSecondary,
+        marginBottom: 16,
+        textTransform: 'uppercase',
+    },
+    pickerButton: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingVertical: 14,
+        borderBottomWidth: 1,
+        borderBottomColor: '#F5F5F5',
+    },
+    label: {
+        fontSize: 16,
+        fontWeight: '500',
+    },
+    valueRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    value: {
+        fontSize: 16,
+        color: theme.colors.primary,
+        fontWeight: '600',
+    },
+    disabled: {
+        opacity: 0.5,
+    },
+    sliderContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 10,
+    },
+    sliderLabel: {
+        width: 60,
+        fontSize: 14,
+        color: theme.colors.textSecondary,
+    },
+    rangeText: {
+        fontSize: 24,
+        fontWeight: 'bold',
+        color: theme.colors.primary,
+        textAlign: 'center',
+        marginBottom: 10,
+    }
+});

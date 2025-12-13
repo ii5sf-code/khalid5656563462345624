@@ -3,9 +3,10 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, Keyb
 import { useAuthStore } from '../store/authStore';
 import { router } from 'expo-router';
 import { theme } from '../../../shared/theme/theme';
-import { Religion, Sect, Gender, MaritalStatus, RELIGION_SECT_MAP } from '../../../shared/types/user';
-import { Picker } from '@react-native-picker/picker';
+import { Religion, Sect, Gender, MaritalStatus, RELIGION_SECT_MAP, RELIGION_DATA } from '../../../shared/types/user';
 import { Ionicons } from '@expo/vector-icons';
+import { SmartPicker } from '../../../shared/components/SmartPicker';
+import { CountryCityPicker } from '../../../shared/components/CountryCityPicker';
 
 // Step Types
 enum RegisterStep {
@@ -34,12 +35,17 @@ export const RegisterScreen = () => {
   const [maritalStatus, setMaritalStatus] = useState<MaritalStatus>(MaritalStatus.SINGLE);
   const [lookingFor, setLookingFor] = useState('Marriage');
 
+  // Picker States
+  const [showReligionPicker, setShowReligionPicker] = useState(false);
+  const [showSectPicker, setShowSectPicker] = useState(false);
+  const [showMaritalPicker, setShowMaritalPicker] = useState(false);
+
   const { register, loading, error } = useAuthStore();
 
   useEffect(() => {
       const validSects = RELIGION_SECT_MAP[religion];
       if (validSects && validSects.length > 0) {
-          setSect(validSects[0]);
+          setSect(validSects[0].value);
       }
   }, [religion]);
 
@@ -57,8 +63,8 @@ export const RegisterScreen = () => {
           }
           setStep(RegisterStep.LOCATION);
       } else if (step === RegisterStep.LOCATION) {
-          if (!country || !city) {
-              Alert.alert("Missing Info", "Please enter your location.");
+          if (!country) {
+              Alert.alert("Missing Info", "Please select your country.");
               return;
           }
           setStep(RegisterStep.RELIGION);
@@ -81,6 +87,7 @@ export const RegisterScreen = () => {
             marital_status: maritalStatus, 
             looking_for: lookingFor 
         });
+        // Redirect is handled inside register or component routing usually
         router.replace('/(tabs)');
     } catch (e) {
         // Error handled in store
@@ -137,11 +144,7 @@ export const RegisterScreen = () => {
           <Text style={styles.stepTitle}>Where do you live?</Text>
           <Text style={styles.stepSubtitle}>Find matches near you</Text>
           
-          <Text style={styles.label}>Country</Text>
-          <TextInput style={styles.input} placeholder="e.g. United Kingdom" value={country} onChangeText={setCountry} />
-          
-          <Text style={styles.label}>City</Text>
-          <TextInput style={styles.input} placeholder="e.g. London" value={city} onChangeText={setCity} />
+          <CountryCityPicker country={country} city={city} setCountry={setCountry} setCity={setCity} />
       </View>
   );
 
@@ -150,26 +153,58 @@ export const RegisterScreen = () => {
           <Text style={styles.stepTitle}>Faith & Intentions</Text>
           <Text style={styles.stepSubtitle}>What are you looking for?</Text>
           
-          <Text style={styles.label}>Religion</Text>
-          <View style={styles.pickerContainer}>
-              <Picker selectedValue={religion} onValueChange={setReligion}>
-                  {Object.values(Religion).map((r) => <Picker.Item key={r} label={r} value={r} />)}
-              </Picker>
-          </View>
-          
-          <Text style={styles.label}>Sect / Denomination</Text>
-          <View style={styles.pickerContainer}>
-              <Picker selectedValue={sect} onValueChange={setSect}>
-                  {(RELIGION_SECT_MAP[religion] || []).map((s) => <Picker.Item key={s} label={s} value={s} />)}
-              </Picker>
-          </View>
+          {/* Religion Picker */}
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowReligionPicker(true)}>
+              <Text style={styles.label}>Religion</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>{RELIGION_DATA.find(r => r.value === religion)?.icon} {religion}</Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
 
-          <Text style={styles.label}>Marital Status</Text>
-          <View style={styles.pickerContainer}>
-              <Picker selectedValue={maritalStatus} onValueChange={setMaritalStatus}>
-                  {Object.values(MaritalStatus).map((s) => <Picker.Item key={s} label={s} value={s} />)}
-              </Picker>
-          </View>
+          {/* Sect Picker */}
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowSectPicker(true)}>
+              <Text style={styles.label}>Denomination</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>{sect}</Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          {/* Marital Picker */}
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowMaritalPicker(true)}>
+              <Text style={styles.label}>Marital Status</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>{maritalStatus}</Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          {/* Modals */}
+          <SmartPicker
+              visible={showReligionPicker}
+              onClose={() => setShowReligionPicker(false)}
+              title="Select Religion"
+              items={RELIGION_DATA}
+              selectedValue={religion}
+              onSelect={setReligion}
+          />
+          <SmartPicker
+              visible={showSectPicker}
+              onClose={() => setShowSectPicker(false)}
+              title="Select Denomination"
+              items={RELIGION_SECT_MAP[religion]}
+              selectedValue={sect}
+              onSelect={setSect}
+          />
+          <SmartPicker
+              visible={showMaritalPicker}
+              onClose={() => setShowMaritalPicker(false)}
+              title="Marital Status"
+              items={Object.values(MaritalStatus).map(s => ({ label: s, value: s }))}
+              selectedValue={maritalStatus}
+              onSelect={setMaritalStatus}
+          />
       </View>
   );
 
@@ -302,11 +337,23 @@ const styles = StyleSheet.create({
       fontSize: 12,
       marginTop: theme.spacing.s,
   },
-  pickerContainer: {
+  pickerButton: {
+      backgroundColor: theme.colors.backgroundSecondary,
+      borderRadius: theme.borderRadius.m,
+      padding: theme.spacing.m,
       borderWidth: 1,
       borderColor: theme.colors.border,
-      borderRadius: theme.borderRadius.m,
-      backgroundColor: theme.colors.backgroundSecondary,
+      marginBottom: 16,
+  },
+  pickerValue: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+  },
+  valueText: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: theme.colors.text,
   },
   button: {
       backgroundColor: theme.colors.primary,
