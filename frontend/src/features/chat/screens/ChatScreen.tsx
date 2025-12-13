@@ -68,12 +68,12 @@ export const ChatScreen = () => {
     };
 
     const sendMessage = async () => {
-        if (!newMessage.trim() || !token || !userId) return;
+        if (!newMessage.trim() || !token || !targetUserId) return;
         
         setSending(true);
         try {
             const res = await api.post(`/messages?token=${token}`, {
-                receiver_id: userId,
+                receiver_id: targetUserId,
                 content: newMessage.trim()
             });
             setMessages(prev => [...prev, res.data]);
