@@ -363,10 +363,19 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontWeight: '500',
     },
+    warningPill: {
+        backgroundColor: 'rgba(255,193,7,0.3)',
+    },
     bioText: {
         color: 'rgba(255,255,255,0.85)',
         fontSize: 14,
         lineHeight: 20,
+    },
+    tapHint: {
+        color: 'rgba(255,255,255,0.6)',
+        fontSize: 12,
+        marginTop: 10,
+        textAlign: 'center',
     },
     actionsContainer: {
         flexDirection: 'row',
