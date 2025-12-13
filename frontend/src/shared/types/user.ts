@@ -161,6 +161,12 @@ export const HEIGHT_OPTIONS = Array.from({ length: 121 }, (_, i) => {
   return { label: `${cm} cm (${feet}'${inches}")`, value: cm };
 });
 
+export const WEIGHT_OPTIONS = Array.from({ length: 151 }, (_, i) => {
+  const kg = 30 + i;
+  const lbs = Math.round(kg * 2.205);
+  return { label: `${kg} kg (${lbs} lbs)`, value: kg };
+});
+
 export const SKIN_TONE_DATA = [
   { label: "Fair / أبيض", value: "Fair", icon: "👱" },
   { label: "Light / فاتح", value: "Light", icon: "🧑" },
