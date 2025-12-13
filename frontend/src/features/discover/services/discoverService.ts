@@ -28,10 +28,17 @@ export const discoverService = {
         if (filters) {
             if (filters.age_min) query += `&age_min=${filters.age_min}`;
             if (filters.age_max) query += `&age_max=${filters.age_max}`;
-            // Handle arrays/lists - simplifying to single select for MVP query params
+            
+            // Living In
             if (filters.preferred_countries && filters.preferred_countries.length > 0) {
                 query += `&country=${filters.preferred_countries[0]}`;
             }
+            
+            // Nationality
+            if (filters.preferred_nationalities && filters.preferred_nationalities.length > 0) {
+                query += `&nationality=${filters.preferred_nationalities[0]}`;
+            }
+
             if (filters.preferred_religions && filters.preferred_religions.length > 0) {
                 query += `&religion=${filters.preferred_religions[0]}`;
             }

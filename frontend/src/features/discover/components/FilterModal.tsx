@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Switch, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Slider as SliderOld, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../../shared/theme/theme';
 import { SmartPicker } from '../../../shared/components/SmartPicker';
-import { Religion, Sect, RELIGION_DATA, RELIGION_SECT_MAP, COUNTRIES, Preferences } from '../../../shared/types/user';
+import { RELIGION_DATA, RELIGION_SECT_MAP, Preferences, Religion } from '../../../shared/types/user';
+import { COUNTRIES } from '../../../config/countries';
 import Slider from '@react-native-community/slider';
 
 const { height } = Dimensions.get('window');
@@ -22,6 +23,7 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
     const [showReligionPicker, setShowReligionPicker] = useState(false);
     const [showSectPicker, setShowSectPicker] = useState(false);
     const [showCountryPicker, setShowCountryPicker] = useState(false);
+    const [showNationalityPicker, setShowNationalityPicker] = useState(false);
 
     const handleApply = () => {
         onApply(localFilters);
@@ -33,7 +35,6 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
     };
 
     const handleReligionSelect = (val: Religion) => {
-        // Reset sect if religion changes
         setLocalFilters(prev => ({ 
             ...prev, 
             preferred_religions: [val], 
@@ -119,14 +120,31 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
                         </TouchableOpacity>
                     </View>
 
-                    {/* Country */}
+                    {/* Location */}
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>Location</Text>
+                        
+                        {/* Living In */}
                         <TouchableOpacity style={styles.pickerButton} onPress={() => setShowCountryPicker(true)}>
-                            <Text style={styles.label}>Country</Text>
+                            <Text style={styles.label}>Living In</Text>
                             <View style={styles.valueRow}>
                                 <Text style={styles.value}>
-                                    {localFilters.preferred_countries[0] === 'ANY' ? 'Anywhere 🌍' : localFilters.preferred_countries[0] || 'Anywhere 🌍'}
+                                    {localFilters.preferred_countries[0] === 'ANY' || !localFilters.preferred_countries[0] 
+                                        ? 'Anywhere 🌍' 
+                                        : localFilters.preferred_countries[0]}
+                                </Text>
+                                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+                            </View>
+                        </TouchableOpacity>
+
+                        {/* Nationality */}
+                        <TouchableOpacity style={styles.pickerButton} onPress={() => setShowNationalityPicker(true)}>
+                            <Text style={styles.label}>Nationality</Text>
+                            <View style={styles.valueRow}>
+                                <Text style={styles.value}>
+                                    {localFilters.preferred_nationalities[0] === 'ANY' || !localFilters.preferred_nationalities[0]
+                                        ? 'Any 🌍' 
+                                        : localFilters.preferred_nationalities[0]}
                                 </Text>
                                 <Ionicons name="chevron-forward" size={20} color="#ccc" />
                             </View>
@@ -157,10 +175,19 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
                 <SmartPicker
                     visible={showCountryPicker}
                     onClose={() => setShowCountryPicker(false)}
-                    title="Filter by Country"
-                    items={[...COUNTRIES]}
+                    title="Filter by Residence"
+                    items={[{label: "Anywhere", value: "ANY", flag: "🌍"}, ...COUNTRIES.map(c => ({label: c.name, value: c.name, flag: c.flag}))]}
                     selectedValue={localFilters.preferred_countries[0] || 'ANY'}
                     onSelect={(val) => updateFilter('preferred_countries', val === 'ANY' ? [] : [val])}
+                />
+
+                <SmartPicker
+                    visible={showNationalityPicker}
+                    onClose={() => setShowNationalityPicker(false)}
+                    title="Filter by Nationality"
+                    items={[{label: "Any", value: "ANY", flag: "🌍"}, ...COUNTRIES.map(c => ({label: c.name, value: c.name, flag: c.flag}))]}
+                    selectedValue={localFilters.preferred_nationalities[0] || 'ANY'}
+                    onSelect={(val) => updateFilter('preferred_nationalities', val === 'ANY' ? [] : [val])}
                 />
             </View>
         </Modal>

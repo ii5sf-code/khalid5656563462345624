@@ -112,19 +112,17 @@ class Preferences(BaseModel):
     age_max: int = 100
     preferred_religions: List[Religion] = []
     preferred_sects: List[Sect] = []
-    preferred_countries: List[str] = [] # Living in
-    preferred_nationalities: List[str] = [] # Nationality
+    preferred_countries: List[str] = [] 
+    preferred_nationalities: List[str] = []
 
 class UserBase(BaseModel):
     email: EmailStr
     name: str
     age: int
     gender: Gender
-    
-    # Location
-    country: str # Living Country
-    city: str # Living City
-    nationality: str # Nationality (New)
+    country: str
+    city: str
+    nationality: Optional[str] = None # Made Optional to prevent crashes on old data
     
     religion: Religion
     sect: Sect
@@ -136,8 +134,7 @@ class UserBase(BaseModel):
     practising_level: Optional[PractisingLevel] = None
     prayer_frequency: Optional[PrayerFrequency] = None
     
-    # Subscription (Managed by backend default)
-    subscription_tier: SubscriptionTier = SubscriptionTier.SUPER_VIP # Default for trial
+    subscription_tier: SubscriptionTier = SubscriptionTier.SUPER_VIP 
     is_trial: bool = True
     subscription_expiry: datetime = Field(default_factory=lambda: datetime.utcnow() + timedelta(days=3))
 
@@ -223,7 +220,6 @@ async def get_current_user_email(token: str):
         raise HTTPException(status_code=401, detail="Invalid token")
 
 async def check_subscription_status(user: dict):
-    # Check if trial expired
     if user.get("is_trial") and user.get("subscription_expiry"):
         expiry = user["subscription_expiry"]
         if isinstance(expiry, str):
@@ -260,6 +256,9 @@ async def register(user_in: UserCreate):
     user_dict["hashed_password"] = hashed_password
     user_dict["id"] = str(uuid.uuid4())
     user_dict["created_at"] = datetime.utcnow()
+    user_dict["subscription_tier"] = SubscriptionTier.SUPER_VIP
+    user_dict["is_trial"] = True
+    user_dict["subscription_expiry"] = datetime.utcnow() + timedelta(days=3)
     
     if not user_dict.get("preferences"):
         user_dict["preferences"] = {
@@ -321,8 +320,6 @@ async def update_user_me(user_update: UserUpdate, token: str):
     user = await db.users.find_one({"email": email})
     return user
 
-# --- DISCOVERY & FILTERS ---
-
 @api_router.post("/seed")
 async def seed_users():
     if await db.users.count_documents({}) > 5:
@@ -345,7 +342,7 @@ async def seed_users():
             "gender": gender,
             "country": country,
             "city": cities[i % len(cities)],
-            "nationality": country, # Default to same
+            "nationality": country, 
             "religion": Religion.ISLAM,
             "sect": Sect.SUNNI,
             "marital_status": MaritalStatus.SINGLE,
@@ -436,8 +433,6 @@ async def swipe_user(swipe_req: SwipeRequest, token: str):
             target_user = await db.users.find_one({"id": swipe_req.target_user_id})
             target_user_obj = UserResponse(**target_user)
     return {"match": is_match, "target_user": target_user_obj}
-
-# --- MATCHES & CHAT ---
 
 @api_router.get("/matches", response_model=List[MatchResponse])
 async def get_matches(token: str):
