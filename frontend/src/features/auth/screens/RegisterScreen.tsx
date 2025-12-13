@@ -7,6 +7,7 @@ import { Religion, Sect, Gender, MaritalStatus, RELIGION_SECT_MAP, RELIGION_DATA
 import { Ionicons } from '@expo/vector-icons';
 import { SmartPicker } from '../../../shared/components/SmartPicker';
 import { CountryCityPicker } from '../../../shared/components/CountryCityPicker';
+import { COUNTRIES } from '../../../config/countries';
 
 // Step Types
 enum RegisterStep {
@@ -19,7 +20,6 @@ enum RegisterStep {
 export const RegisterScreen = () => {
   const [step, setStep] = useState<RegisterStep>(RegisterStep.BASIC_INFO);
   
-  // Form State
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -27,18 +27,20 @@ export const RegisterScreen = () => {
   const [age, setAge] = useState('');
   const [gender, setGender] = useState<Gender>(Gender.MALE);
   
+  // Location
   const [country, setCountry] = useState('');
   const [city, setCity] = useState('');
+  const [nationality, setNationality] = useState('');
   
   const [religion, setReligion] = useState<Religion>(Religion.ISLAM);
   const [sect, setSect] = useState<Sect>(Sect.SUNNI);
   const [maritalStatus, setMaritalStatus] = useState<MaritalStatus>(MaritalStatus.SINGLE);
   const [lookingFor, setLookingFor] = useState('Marriage');
 
-  // Picker States
   const [showReligionPicker, setShowReligionPicker] = useState(false);
   const [showSectPicker, setShowSectPicker] = useState(false);
   const [showMaritalPicker, setShowMaritalPicker] = useState(false);
+  const [showNationalityPicker, setShowNationalityPicker] = useState(false);
 
   const { register, loading, error } = useAuthStore();
 
@@ -63,8 +65,8 @@ export const RegisterScreen = () => {
           }
           setStep(RegisterStep.LOCATION);
       } else if (step === RegisterStep.LOCATION) {
-          if (!country) {
-              Alert.alert("Missing Info", "Please select your country.");
+          if (!country || !city || !nationality) {
+              Alert.alert("Missing Info", "Please complete all location fields.");
               return;
           }
           setStep(RegisterStep.RELIGION);
@@ -82,12 +84,11 @@ export const RegisterScreen = () => {
             email, password, name, 
             age: parseInt(age), 
             gender, 
-            country, city, 
+            country, city, nationality,
             religion, sect, 
             marital_status: maritalStatus, 
             looking_for: lookingFor 
         });
-        // Redirect is handled inside register or component routing usually
         router.replace('/(tabs)');
     } catch (e) {
         // Error handled in store
@@ -141,10 +142,36 @@ export const RegisterScreen = () => {
 
   const renderLocation = () => (
       <View style={styles.stepContainer}>
-          <Text style={styles.stepTitle}>Where do you live?</Text>
-          <Text style={styles.stepSubtitle}>Find matches near you</Text>
+          <Text style={styles.stepTitle}>Where are you from?</Text>
+          <Text style={styles.stepSubtitle}>Nationality & Residence</Text>
           
-          <CountryCityPicker country={country} city={city} setCountry={setCountry} setCity={setCity} />
+          {/* Nationality Picker */}
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowNationalityPicker(true)}>
+              <Text style={styles.label}>Nationality</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {nationality ? `${COUNTRIES.find(c => c.name === nationality)?.flag} ${nationality}` : 'Select'}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <CountryCityPicker 
+            country={country} 
+            city={city} 
+            setCountry={setCountry} 
+            setCity={setCity} 
+            labelCountry="Living in Country"
+          />
+
+          <SmartPicker
+              visible={showNationalityPicker}
+              onClose={() => setShowNationalityPicker(false)}
+              title="Select Nationality"
+              items={COUNTRIES.map(c => ({ label: c.name, value: c.name, flag: c.flag }))}
+              selectedValue={nationality}
+              onSelect={setNationality}
+          />
       </View>
   );
 
@@ -153,7 +180,6 @@ export const RegisterScreen = () => {
           <Text style={styles.stepTitle}>Faith & Intentions</Text>
           <Text style={styles.stepSubtitle}>What are you looking for?</Text>
           
-          {/* Religion Picker */}
           <TouchableOpacity style={styles.pickerButton} onPress={() => setShowReligionPicker(true)}>
               <Text style={styles.label}>Religion</Text>
               <View style={styles.pickerValue}>
@@ -162,7 +188,6 @@ export const RegisterScreen = () => {
               </View>
           </TouchableOpacity>
 
-          {/* Sect Picker */}
           <TouchableOpacity style={styles.pickerButton} onPress={() => setShowSectPicker(true)}>
               <Text style={styles.label}>Denomination</Text>
               <View style={styles.pickerValue}>
@@ -171,7 +196,6 @@ export const RegisterScreen = () => {
               </View>
           </TouchableOpacity>
 
-          {/* Marital Picker */}
           <TouchableOpacity style={styles.pickerButton} onPress={() => setShowMaritalPicker(true)}>
               <Text style={styles.label}>Marital Status</Text>
               <View style={styles.pickerValue}>
@@ -180,7 +204,6 @@ export const RegisterScreen = () => {
               </View>
           </TouchableOpacity>
 
-          {/* Modals */}
           <SmartPicker
               visible={showReligionPicker}
               onClose={() => setShowReligionPicker(false)}

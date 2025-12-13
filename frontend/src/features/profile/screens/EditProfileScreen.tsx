@@ -6,6 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../auth/store/authStore';
 import { MaritalStatus, PractisingLevel, SmokingStatus, DrinkingStatus } from '../../../shared/types/user';
 import { Picker } from '@react-native-picker/picker';
+import { CountryCityPicker } from '../../../shared/components/CountryCityPicker';
+import { SmartPicker } from '../../../shared/components/SmartPicker';
+import { COUNTRIES } from '../../../config/countries';
 
 export const EditProfileScreen = () => {
     const user = useAuthStore(state => state.user);
@@ -14,8 +17,12 @@ export const EditProfileScreen = () => {
     // Local State
     const [name, setName] = useState(user?.name || '');
     const [bio, setBio] = useState(user?.bio || '');
+    
+    // Location
     const [city, setCity] = useState(user?.city || '');
     const [country, setCountry] = useState(user?.country || '');
+    const [nationality, setNationality] = useState(user?.nationality || '');
+    
     const [maritalStatus, setMaritalStatus] = useState(user?.marital_status || MaritalStatus.SINGLE);
     
     const [practisingLevel, setPractisingLevel] = useState(user?.practising_level || PractisingLevel.PRACTISING);
@@ -23,12 +30,13 @@ export const EditProfileScreen = () => {
     const [drinking, setDrinking] = useState(user?.drinking || DrinkingStatus.NO);
 
     const [saving, setSaving] = useState(false);
+    const [showNationalityPicker, setShowNationalityPicker] = useState(false);
 
     const handleSave = async () => {
         setSaving(true);
         try {
             await updateProfile({
-                name, bio, city, country, marital_status: maritalStatus,
+                name, bio, city, country, nationality, marital_status: maritalStatus,
                 practising_level: practisingLevel, smoking, drinking
             });
             router.back();
@@ -58,8 +66,22 @@ export const EditProfileScreen = () => {
                     <Text style={styles.sectionHeader}>BASIC INFO</Text>
                     <View style={styles.card}>
                         <InputGroup label="Name" value={name} onChangeText={setName} />
-                        <InputGroup label="City" value={city} onChangeText={setCity} />
-                        <InputGroup label="Country" value={country} onChangeText={setCountry} last />
+                        
+                        <TouchableOpacity style={styles.inputRow} onPress={() => setShowNationalityPicker(true)}>
+                            <Text style={styles.label}>Nationality</Text>
+                            <Text style={styles.valueText}>
+                                {nationality ? `${COUNTRIES.find(c => c.name === nationality)?.flag} ${nationality}` : 'Select'}
+                            </Text>
+                        </TouchableOpacity>
+
+                        <View style={{borderBottomWidth: 1, borderBottomColor: '#F5F5F5'}}>
+                            <CountryCityPicker 
+                                country={country} 
+                                city={city} 
+                                setCountry={setCountry} 
+                                setCity={setCity} 
+                            />
+                        </View>
                     </View>
 
                     <Text style={styles.sectionHeader}>ABOUT ME</Text>
@@ -85,6 +107,15 @@ export const EditProfileScreen = () => {
                     <View style={{height: 100}} /> 
                 </ScrollView>
             </KeyboardAvoidingView>
+
+            <SmartPicker
+                visible={showNationalityPicker}
+                onClose={() => setShowNationalityPicker(false)}
+                title="Select Nationality"
+                items={COUNTRIES.map(c => ({ label: c.name, value: c.name, flag: c.flag }))}
+                selectedValue={nationality}
+                onSelect={setNationality}
+            />
         </SafeAreaView>
     );
 };
@@ -197,4 +228,9 @@ const styles = StyleSheet.create({
         textAlignVertical: 'top',
         lineHeight: 24,
     },
+    valueText: {
+        fontSize: 16,
+        color: theme.colors.primary,
+        fontWeight: '600',
+    }
 });

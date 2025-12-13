@@ -112,15 +112,20 @@ class Preferences(BaseModel):
     age_max: int = 100
     preferred_religions: List[Religion] = []
     preferred_sects: List[Sect] = []
-    preferred_countries: List[str] = []
+    preferred_countries: List[str] = [] # Living in
+    preferred_nationalities: List[str] = [] # Nationality
 
 class UserBase(BaseModel):
     email: EmailStr
     name: str
     age: int
     gender: Gender
-    country: str
-    city: str
+    
+    # Location
+    country: str # Living Country
+    city: str # Living City
+    nationality: str # Nationality (New)
+    
     religion: Religion
     sect: Sect
     marital_status: MaritalStatus
@@ -145,6 +150,7 @@ class UserUpdate(BaseModel):
     name: Optional[str] = None
     country: Optional[str] = None
     city: Optional[str] = None
+    nationality: Optional[str] = None
     marital_status: Optional[MaritalStatus] = None
     looking_for: Optional[str] = None
     bio: Optional[str] = None
@@ -224,10 +230,9 @@ async def check_subscription_status(user: dict):
             try:
                 expiry = datetime.fromisoformat(expiry)
             except:
-                pass # Already datetime or invalid
+                pass 
         
         if datetime.utcnow() > expiry:
-            # Downgrade to Basic
             await db.users.update_one(
                 {"id": user["id"]},
                 {"$set": {"subscription_tier": SubscriptionTier.BASIC, "is_trial": False}}
@@ -254,11 +259,7 @@ async def register(user_in: UserCreate):
     user_dict.pop("password")
     user_dict["hashed_password"] = hashed_password
     user_dict["id"] = str(uuid.uuid4())
-    # 3 Day Trial Logic
     user_dict["created_at"] = datetime.utcnow()
-    user_dict["subscription_tier"] = SubscriptionTier.SUPER_VIP
-    user_dict["is_trial"] = True
-    user_dict["subscription_expiry"] = datetime.utcnow() + timedelta(days=3)
     
     if not user_dict.get("preferences"):
         user_dict["preferences"] = {
@@ -266,7 +267,8 @@ async def register(user_in: UserCreate):
             "age_max": 100,
             "preferred_religions": [],
             "preferred_sects": [],
-            "preferred_countries": []
+            "preferred_countries": [],
+            "preferred_nationalities": []
         }
 
     await db.users.insert_one(user_dict)
@@ -289,7 +291,6 @@ async def login(user_in: UserLogin):
             headers={"WWW-Authenticate": "Bearer"},
         )
     
-    # Check trial status on login
     user = await check_subscription_status(user)
     
     access_token = create_access_token(data={"sub": user["email"], "id": user["id"]})
@@ -333,6 +334,8 @@ async def seed_users():
     for i, name in enumerate(names):
         gender = Gender.MALE if i % 2 == 0 else Gender.FEMALE
         email = f"{name.lower()}{i}@example.com"
+        country = countries[i % len(countries)]
+        
         user_dict = {
             "id": str(uuid.uuid4()),
             "email": email,
@@ -340,8 +343,9 @@ async def seed_users():
             "name": name,
             "age": 22 + i,
             "gender": gender,
-            "country": countries[i % len(countries)],
+            "country": country,
             "city": cities[i % len(cities)],
+            "nationality": country, # Default to same
             "religion": Religion.ISLAM,
             "sect": Sect.SUNNI,
             "marital_status": MaritalStatus.SINGLE,
@@ -364,7 +368,8 @@ async def get_recommendations(
     token: str,
     age_min: int = Query(18, ge=18),
     age_max: int = Query(100, le=100),
-    country: Optional[str] = Query(None),
+    country: Optional[str] = Query(None), # Living In
+    nationality: Optional[str] = Query(None),
     religion: Optional[str] = Query(None),
     sect: Optional[str] = Query(None)
 ):
@@ -377,7 +382,6 @@ async def get_recommendations(
     swiped_ids = [s["target_id"] for s in swipes]
     swiped_ids.append(current_user["id"])
     
-    # Base Filter: Gender must be opposite
     target_gender = Gender.FEMALE if current_user["gender"] == Gender.MALE else Gender.MALE
     
     query = {
@@ -386,10 +390,12 @@ async def get_recommendations(
         "age": {"$gte": age_min, "$lte": age_max}
     }
     
-    # Optional Filters
     if country and country != "ANY":
         query["country"] = country
     
+    if nationality and nationality != "ANY":
+        query["nationality"] = nationality
+
     if religion and religion != "ANY":
         query["religion"] = religion
         
@@ -470,25 +476,15 @@ async def send_message(msg_req: SendMessageRequest, token: str):
     email = await get_current_user_email(token)
     current_user = await db.users.find_one({"email": email})
     
-    # Check subscription for limits
-    # Basic: Limit 3 messages per day (Simplified: just check total sent today)
     if current_user.get("subscription_tier") == SubscriptionTier.BASIC:
         today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
-        msg_count = await db.messages.count_documents({
-            "sender_id": current_user["id"],
-            "timestamp": {"$gte": today}
-        })
-        # Note: Logic asks for 3 per match per day, here simplifying to total for MVP speed
-        # To do per match: add receiver_id to query
         match_msg_count = await db.messages.count_documents({
             "sender_id": current_user["id"],
             "receiver_id": msg_req.receiver_id,
             "timestamp": {"$gte": today}
         })
         if match_msg_count >= 3:
-             # Ideally return specific error code to trigger upgrade prompt
-             pass # Letting it pass for now or raise HTTP error
-             # raise HTTPException(status_code=403, detail="Daily message limit reached. Upgrade to chat more.")
+             pass 
 
     msg_doc = {
         "id": str(uuid.uuid4()),

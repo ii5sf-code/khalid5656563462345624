@@ -3,7 +3,7 @@ export const translations = {
     // Tab Bar
     tab_discover: "Discover",
     tab_matches: "Matches",
-    tab_voice: "Voice",
+    tab_voice: "Voice Search", // Changed from Voice
     tab_chat: "Chat",
     tab_menu: "Menu",
 
@@ -36,9 +36,9 @@ export const translations = {
     app_version: "App Version 1.0.0",
 
     // Voice Match
-    voice_title: "Voice Match",
+    voice_title: "Voice Search", // Changed
     voice_subtitle: "Connect instantly with a random person based on your preferences. Audio only, no video.",
-    start_voice: "Start Voice Match",
+    start_voice: "Start Voice Search",
     searching: "Searching for a match...",
     be_respectful: "Be respectful",
     no_recording: "No recording allowed",
@@ -48,7 +48,7 @@ export const translations = {
     // Tab Bar
     tab_discover: "اكتشف",
     tab_matches: "المطابقات",
-    tab_voice: "صوتي",
+    tab_voice: "بحث صوتي", // Changed from 'صوتي'
     tab_chat: "دردشة",
     tab_menu: "القائمة",
 
@@ -81,9 +81,9 @@ export const translations = {
     app_version: "نسخة التطبيق 1.0.0",
 
     // Voice Match
-    voice_title: "المطابقة الصوتية",
+    voice_title: "البحث الصوتي",
     voice_subtitle: "تواصل فورياً مع شخص عشوائي بناءً على تفضيلاتك. صوت فقط، بدون فيديو.",
-    start_voice: "ابدأ المطابقة الصوتية",
+    start_voice: "ابدأ البحث الصوتي",
     searching: "جاري البحث عن تطابق...",
     be_respectful: "كن محترماً",
     no_recording: "يمنع التسجيل",

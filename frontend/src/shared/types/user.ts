@@ -1,3 +1,5 @@
+import { COUNTRIES } from '../../config/countries';
+
 export enum SubscriptionTier {
   BASIC = "Basic",
   BASIC_PLUS = "Basic Plus",
@@ -102,27 +104,16 @@ export const RELIGION_SECT_MAP: Record<Religion, {label: string, value: Sect}[]>
     [Religion.PREFER_NOT_TO_SAY]: []
 };
 
-// Mock Data for Countries and Cities
-export const COUNTRIES = [
-    { label: "United Arab Emirates", value: "UAE", flag: "🇦🇪", cities: ["Dubai", "Abu Dhabi", "Sharjah", "Ajman"] },
-    { label: "Saudi Arabia", value: "KSA", flag: "🇸🇦", cities: ["Riyadh", "Jeddah", "Mecca", "Medina"] },
-    { label: "United Kingdom", value: "UK", flag: "🇬🇧", cities: ["London", "Manchester", "Birmingham", "Leeds"] },
-    { label: "United States", value: "USA", flag: "🇺🇸", cities: ["New York", "Los Angeles", "Chicago", "Houston"] },
-    { label: "Canada", value: "Canada", flag: "🇨🇦", cities: ["Toronto", "Vancouver", "Montreal"] },
-    { label: "Egypt", value: "Egypt", flag: "🇪🇬", cities: ["Cairo", "Alexandria", "Giza"] },
-    { label: "Pakistan", value: "Pakistan", flag: "🇵🇰", cities: ["Karachi", "Lahore", "Islamabad"] },
-    { label: "India", value: "India", flag: "🇮🇳", cities: ["Mumbai", "Delhi", "Bangalore"] },
-    { label: "Turkey", value: "Turkey", flag: "🇹🇷", cities: ["Istanbul", "Ankara", "Izmir"] },
-    { label: "Indonesia", value: "Indonesia", flag: "🇮🇩", cities: ["Jakarta", "Surabaya", "Bandung"] },
-    { label: "Anywhere", value: "ANY", flag: "🌍", cities: [] },
-];
+// Re-export countries from config to maintain compatibility if imports are mixed
+export { COUNTRIES };
 
 export interface Preferences {
     age_min: number;
     age_max: number;
     preferred_religions: Religion[];
     preferred_sects: Sect[];
-    preferred_countries: string[]; // Country codes/names
+    preferred_countries: string[]; // Living in
+    preferred_nationalities: string[]; // Nationality
     min_practising_level?: PractisingLevel;
     min_prayer_frequency?: PrayerFrequency;
 }
@@ -133,8 +124,11 @@ export interface User {
   email: string;
   age: number;
   gender: Gender;
-  country: string;
-  city: string;
+  
+  country: string; // Living in Country
+  city: string; // Living in City
+  nationality: string; // Origin
+  
   religion: Religion;
   sect: Sect;
   marital_status: MaritalStatus;
