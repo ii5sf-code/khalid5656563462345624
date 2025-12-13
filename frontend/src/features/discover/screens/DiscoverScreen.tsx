@@ -117,13 +117,11 @@ export const DiscoverScreen = () => {
                     style={[styles.card, { transform: [{ translateX: position.x }, { translateY: position.y }, { rotate: cardRotate }] }]}
                     {...panResponder.panHandlers}
                 >
-                    {/* Pressable Image to open profile */}
-                    <Pressable onPress={openProfile} style={styles.cardImageWrapper}>
-                        <Image
-                            source={{ uri: currentProfile.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentProfile.name)}&size=600&background=random` }}
-                            style={styles.cardImage}
-                        />
-                    </Pressable>
+                    {/* Full Screen Image */}
+                    <Image
+                        source={{ uri: currentProfile.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentProfile.name)}&size=600&background=random` }}
+                        style={styles.cardImage}
+                    />
 
                     {/* LIKE Overlay */}
                     <Animated.View style={[styles.overlayLabel, styles.likeLabel, { opacity: likeOpacity }]}>
