@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Ionicons, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
 import { theme } from '../../shared/theme/theme';
 
@@ -24,13 +24,44 @@ export default function TabLayout() {
           fontWeight: '500',
         },
       }}>
+      
+      {/* 1. Discover */}
       <Tabs.Screen
-        name="index"
+        name="discover"
         options={{
-          title: 'Menu',
-          tabBarIcon: ({ color }) => <Ionicons name="menu" size={24} color={color} />,
+          title: 'Discover',
+          tabBarIcon: ({ color }) => <MaterialCommunityIcons name="cards-outline" size={28} color={color} />,
         }}
       />
+      
+      {/* 2. Matches / Likes */}
+      <Tabs.Screen
+        name="matches"
+        options={{
+          title: 'Matches',
+          tabBarIcon: ({ color }) => <Ionicons name="heart-outline" size={26} color={color} />,
+        }}
+      />
+
+      {/* 3. Voice Match (Center) */}
+      <Tabs.Screen
+        name="voice"
+        options={{
+          title: 'Voice',
+          tabBarIcon: ({ color, focused }) => (
+            <View style={{
+                backgroundColor: focused ? theme.colors.primary : '#eee',
+                width: 48, height: 48, borderRadius: 24,
+                justifyContent: 'center', alignItems: 'center',
+                marginTop: -10
+            }}>
+                <Ionicons name="mic" size={24} color={focused ? '#fff' : '#999'} />
+            </View>
+          ),
+        }}
+      />
+
+      {/* 4. Chat */}
       <Tabs.Screen
         name="chat"
         options={{
@@ -38,27 +69,20 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => <Ionicons name="chatbubble-outline" size={24} color={color} />,
         }}
       />
+
+      {/* 5. Menu / Profile */}
       <Tabs.Screen
-        name="jamaa"
+        name="index"
         options={{
-          title: 'Jamaa',
-          tabBarIcon: ({ color }) => <FontAwesome5 name="globe" size={24} color={color} />,
+          title: 'Menu',
+          tabBarIcon: ({ color }) => <Ionicons name="menu" size={24} color={color} />,
         }}
       />
-      <Tabs.Screen
-        name="activity"
-        options={{
-          title: 'Activity',
-          tabBarIcon: ({ color }) => <Ionicons name="heart-outline" size={24} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="marriage"
-        options={{
-          title: 'Marriage',
-          tabBarIcon: ({ color }) => <MaterialCommunityIcons name="ring" size={24} color={color} />,
-        }}
-      />
+      
+      {/* Hidden Screens */}
+      <Tabs.Screen name="jamaa" options={{ href: null }} />
+      <Tabs.Screen name="activity" options={{ href: null }} />
+      <Tabs.Screen name="marriage" options={{ href: null }} />
     </Tabs>
   );
 }

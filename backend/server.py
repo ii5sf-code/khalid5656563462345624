@@ -12,7 +12,6 @@ from datetime import datetime, timedelta
 from enum import Enum
 from passlib.context import CryptContext
 from jose import JWTError, jwt
-import random
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -46,7 +45,7 @@ app.add_middleware(
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-# --- Enums (Same as before) ---
+# --- Enums (Keeping previous enums) ---
 class Religion(str, Enum):
     ISLAM = "Islam"
     CHRISTIANITY = "Christianity"
@@ -118,13 +117,11 @@ class UserBase(BaseModel):
     sect: Sect
     marital_status: MaritalStatus
     looking_for: str = "Marriage"
-    
     bio: Optional[str] = None
     photos: List[str] = [] 
     practising_level: Optional[PractisingLevel] = None
     smoking: Optional[SmokingStatus] = None
     drinking: Optional[DrinkingStatus] = None
-    
     preferences: Optional[Preferences] = None
 
 class UserCreate(UserBase):
@@ -163,6 +160,23 @@ class SwipeRequest(BaseModel):
 class SwipeResponse(BaseModel):
     match: bool
     target_user: Optional[UserResponse] = None
+
+class Message(BaseModel):
+    id: str
+    sender_id: str
+    receiver_id: str
+    content: str
+    timestamp: datetime
+
+class SendMessageRequest(BaseModel):
+    receiver_id: str
+    content: str
+
+class MatchResponse(BaseModel):
+    id: str # Match ID (or user ID of the other person for simplicity)
+    user: UserResponse
+    last_message: Optional[str] = None
+    last_message_time: Optional[datetime] = None
 
 # --- Helpers ---
 
@@ -255,32 +269,24 @@ async def read_users_me(token: str):
 @api_router.put("/users/me", response_model=UserResponse)
 async def update_user_me(user_update: UserUpdate, token: str):
     email = await get_current_user_email(token)
-    
     update_data = {k: v for k, v in user_update.dict().items() if v is not None}
-    
     if not update_data:
         user = await db.users.find_one({"email": email})
         return user
-
     await db.users.update_one({"email": email}, {"$set": update_data})
-    
     user = await db.users.find_one({"email": email})
     return user
 
-# --- DISCOVERY & SWIPING ENDPOINTS ---
+# --- DISCOVERY ---
 
 @api_router.post("/seed")
 async def seed_users():
-    # Simple seed to ensure we have data
     if await db.users.count_documents({}) > 5:
         return {"message": "Already seeded"}
-        
     names = ["Ahmed", "Sarah", "Mohammed", "Fatima", "Ali", "Zainab", "Omar", "Aisha", "Yusuf", "Mariam"]
-    
     for i, name in enumerate(names):
         gender = Gender.MALE if i % 2 == 0 else Gender.FEMALE
         email = f"{name.lower()}{i}@example.com"
-        
         user_dict = {
             "id": str(uuid.uuid4()),
             "email": email,
@@ -303,39 +309,28 @@ async def seed_users():
             "created_at": datetime.utcnow()
         }
         await db.users.insert_one(user_dict)
-        
     return {"message": "Seeded 10 users"}
 
 @api_router.get("/discover/recommendations", response_model=List[UserResponse])
 async def get_recommendations(token: str):
     email = await get_current_user_email(token)
     current_user = await db.users.find_one({"email": email})
-    
     if not current_user:
         raise HTTPException(status_code=404, detail="User not found")
-
-    # Get IDs of users already swiped on
     swipes = await db.swipes.find({"user_id": current_user["id"]}).to_list(None)
     swiped_ids = [s["target_id"] for s in swipes]
-    swiped_ids.append(current_user["id"]) # Exclude self
-    
-    # Simple filter: Gender should be opposite (for MVP)
+    swiped_ids.append(current_user["id"])
     target_gender = Gender.FEMALE if current_user["gender"] == Gender.MALE else Gender.MALE
-    
-    # Query DB
     recommendations = await db.users.find({
         "id": {"$nin": swiped_ids},
         "gender": target_gender
     }).limit(20).to_list(20)
-    
     return recommendations
 
 @api_router.post("/discover/swipe", response_model=SwipeResponse)
 async def swipe_user(swipe_req: SwipeRequest, token: str):
     email = await get_current_user_email(token)
     current_user = await db.users.find_one({"email": email})
-    
-    # Record swipe
     swipe_doc = {
         "user_id": current_user["id"],
         "target_id": swipe_req.target_user_id,
@@ -343,33 +338,88 @@ async def swipe_user(swipe_req: SwipeRequest, token: str):
         "timestamp": datetime.utcnow()
     }
     await db.swipes.insert_one(swipe_doc)
-    
     is_match = False
     target_user_obj = None
-    
-    # Check for match if action is LIKE
     if swipe_req.action == SwipeAction.LIKE:
         reverse_swipe = await db.swipes.find_one({
             "user_id": swipe_req.target_user_id,
             "target_id": current_user["id"],
             "action": SwipeAction.LIKE
         })
-        
         if reverse_swipe:
             is_match = True
-            # Create Match Record
             match_doc = {
                 "users": [current_user["id"], swipe_req.target_user_id],
                 "created_at": datetime.utcnow(),
                 "last_message": None
             }
             await db.matches.insert_one(match_doc)
-            
-            # Fetch target user for popup
             target_user = await db.users.find_one({"id": swipe_req.target_user_id})
             target_user_obj = UserResponse(**target_user)
-
     return {"match": is_match, "target_user": target_user_obj}
+
+# --- MATCHES & CHAT ---
+
+@api_router.get("/matches", response_model=List[MatchResponse])
+async def get_matches(token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    # Find matches where current user is present
+    matches_cursor = db.matches.find({"users": current_user["id"]})
+    matches = await matches_cursor.to_list(100)
+    
+    response = []
+    for match in matches:
+        # Get other user ID
+        other_user_id = next(uid for uid in match["users"] if uid != current_user["id"])
+        other_user = await db.users.find_one({"id": other_user_id})
+        if other_user:
+            response.append({
+                "id": other_user_id, # Using UserID as conversation ID for simplicity in frontend
+                "user": other_user,
+                "last_message": match.get("last_message"),
+                "last_message_time": match.get("last_message_time")
+            })
+    return response
+
+@api_router.get("/messages/{user_id}", response_model=List[Message])
+async def get_messages(user_id: str, token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    # Find messages between the two users
+    cursor = db.messages.find({
+        "$or": [
+            {"sender_id": current_user["id"], "receiver_id": user_id},
+            {"sender_id": user_id, "receiver_id": current_user["id"]}
+        ]
+    }).sort("timestamp", 1)
+    
+    messages = await cursor.to_list(500)
+    return messages
+
+@api_router.post("/messages", response_model=Message)
+async def send_message(msg_req: SendMessageRequest, token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    msg_doc = {
+        "id": str(uuid.uuid4()),
+        "sender_id": current_user["id"],
+        "receiver_id": msg_req.receiver_id,
+        "content": msg_req.content,
+        "timestamp": datetime.utcnow()
+    }
+    await db.messages.insert_one(msg_doc)
+    
+    # Update last message in match
+    await db.matches.update_one(
+        {"users": {"$all": [current_user["id"], msg_req.receiver_id]}},
+        {"$set": {"last_message": msg_req.content, "last_message_time": datetime.utcnow()}}
+    )
+    
+    return msg_doc
 
 app.include_router(api_router)
 
