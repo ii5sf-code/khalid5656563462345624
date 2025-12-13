@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Query
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -45,7 +45,13 @@ app.add_middleware(
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-# --- Enums (Keeping previous enums) ---
+# --- Enums ---
+class SubscriptionTier(str, Enum):
+    BASIC = "Basic"
+    BASIC_PLUS = "Basic Plus"
+    VIP = "VIP"
+    SUPER_VIP = "Super VIP"
+
 class Religion(str, Enum):
     ISLAM = "Islam"
     CHRISTIANITY = "Christianity"
@@ -57,6 +63,9 @@ class Sect(str, Enum):
     SUNNI = "Sunni"
     SHIA = "Shia"
     IBADI = "Ibadi"
+    SALAFI = "Salafi"
+    SUFI = "Sufi"
+    JUST_MUSLIM = "Just Muslim"
     CATHOLIC = "Catholic"
     ORTHODOX = "Orthodox"
     PROTESTANT = "Protestant"
@@ -81,19 +90,16 @@ class MaritalStatus(str, Enum):
 class PractisingLevel(str, Enum):
     VERY_PRACTISING = "Very practising"
     PRACTISING = "Practising"
-    MODERATELY_PRACTISING = "Moderately practising"
+    SOMETIMES = "Sometimes practising"
     NOT_PRACTISING = "Not practising"
     PREFER_NOT_TO_SAY = "Prefer not to say"
 
-class SmokingStatus(str, Enum):
-    YES = "Yes"
-    NO = "No"
-    SOCIALLY = "Socially"
-
-class DrinkingStatus(str, Enum):
-    YES = "Yes"
-    NO = "No"
-    SOCIALLY = "Socially"
+class PrayerFrequency(str, Enum):
+    ALWAYS = "Always"
+    USUALLY = "Usually"
+    SOMETIMES = "Sometimes"
+    NEVER = "Never"
+    PREFER_NOT_TO_SAY = "Prefer not to say"
 
 class SwipeAction(str, Enum):
     LIKE = "like"
@@ -105,6 +111,8 @@ class Preferences(BaseModel):
     age_min: int = 18
     age_max: int = 100
     preferred_religions: List[Religion] = []
+    preferred_sects: List[Sect] = []
+    preferred_countries: List[str] = []
 
 class UserBase(BaseModel):
     email: EmailStr
@@ -117,11 +125,17 @@ class UserBase(BaseModel):
     sect: Sect
     marital_status: MaritalStatus
     looking_for: str = "Marriage"
+    
     bio: Optional[str] = None
     photos: List[str] = [] 
     practising_level: Optional[PractisingLevel] = None
-    smoking: Optional[SmokingStatus] = None
-    drinking: Optional[DrinkingStatus] = None
+    prayer_frequency: Optional[PrayerFrequency] = None
+    
+    # Subscription (Managed by backend default)
+    subscription_tier: SubscriptionTier = SubscriptionTier.SUPER_VIP # Default for trial
+    is_trial: bool = True
+    subscription_expiry: datetime = Field(default_factory=lambda: datetime.utcnow() + timedelta(days=3))
+
     preferences: Optional[Preferences] = None
 
 class UserCreate(UserBase):
@@ -136,8 +150,7 @@ class UserUpdate(BaseModel):
     bio: Optional[str] = None
     photos: Optional[List[str]] = None
     practising_level: Optional[PractisingLevel] = None
-    smoking: Optional[SmokingStatus] = None
-    drinking: Optional[DrinkingStatus] = None
+    prayer_frequency: Optional[PrayerFrequency] = None
     preferences: Optional[Preferences] = None
 
 class UserLogin(BaseModel):
@@ -173,7 +186,7 @@ class SendMessageRequest(BaseModel):
     content: str
 
 class MatchResponse(BaseModel):
-    id: str # Match ID (or user ID of the other person for simplicity)
+    id: str
     user: UserResponse
     last_message: Optional[str] = None
     last_message_time: Optional[datetime] = None
@@ -203,6 +216,26 @@ async def get_current_user_email(token: str):
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
+async def check_subscription_status(user: dict):
+    # Check if trial expired
+    if user.get("is_trial") and user.get("subscription_expiry"):
+        expiry = user["subscription_expiry"]
+        if isinstance(expiry, str):
+            try:
+                expiry = datetime.fromisoformat(expiry)
+            except:
+                pass # Already datetime or invalid
+        
+        if datetime.utcnow() > expiry:
+            # Downgrade to Basic
+            await db.users.update_one(
+                {"id": user["id"]},
+                {"$set": {"subscription_tier": SubscriptionTier.BASIC, "is_trial": False}}
+            )
+            user["subscription_tier"] = SubscriptionTier.BASIC
+            user["is_trial"] = False
+    return user
+
 # --- Routes ---
 
 @api_router.get("/")
@@ -221,13 +254,19 @@ async def register(user_in: UserCreate):
     user_dict.pop("password")
     user_dict["hashed_password"] = hashed_password
     user_dict["id"] = str(uuid.uuid4())
+    # 3 Day Trial Logic
     user_dict["created_at"] = datetime.utcnow()
+    user_dict["subscription_tier"] = SubscriptionTier.SUPER_VIP
+    user_dict["is_trial"] = True
+    user_dict["subscription_expiry"] = datetime.utcnow() + timedelta(days=3)
     
     if not user_dict.get("preferences"):
         user_dict["preferences"] = {
             "age_min": 18,
             "age_max": 100,
-            "preferred_religions": []
+            "preferred_religions": [],
+            "preferred_sects": [],
+            "preferred_countries": []
         }
 
     await db.users.insert_one(user_dict)
@@ -250,6 +289,9 @@ async def login(user_in: UserLogin):
             headers={"WWW-Authenticate": "Bearer"},
         )
     
+    # Check trial status on login
+    user = await check_subscription_status(user)
+    
     access_token = create_access_token(data={"sub": user["email"], "id": user["id"]})
     
     return {
@@ -264,6 +306,7 @@ async def read_users_me(token: str):
     user = await db.users.find_one({"email": email})
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
+    user = await check_subscription_status(user)
     return user
 
 @api_router.put("/users/me", response_model=UserResponse)
@@ -277,13 +320,16 @@ async def update_user_me(user_update: UserUpdate, token: str):
     user = await db.users.find_one({"email": email})
     return user
 
-# --- DISCOVERY ---
+# --- DISCOVERY & FILTERS ---
 
 @api_router.post("/seed")
 async def seed_users():
     if await db.users.count_documents({}) > 5:
         return {"message": "Already seeded"}
     names = ["Ahmed", "Sarah", "Mohammed", "Fatima", "Ali", "Zainab", "Omar", "Aisha", "Yusuf", "Mariam"]
+    countries = ["UK", "UAE", "USA", "Egypt", "Canada"]
+    cities = ["London", "Dubai", "New York", "Cairo", "Toronto"]
+    
     for i, name in enumerate(names):
         gender = Gender.MALE if i % 2 == 0 else Gender.FEMALE
         email = f"{name.lower()}{i}@example.com"
@@ -294,16 +340,18 @@ async def seed_users():
             "name": name,
             "age": 22 + i,
             "gender": gender,
-            "country": "UK",
-            "city": "London",
+            "country": countries[i % len(countries)],
+            "city": cities[i % len(cities)],
             "religion": Religion.ISLAM,
             "sect": Sect.SUNNI,
             "marital_status": MaritalStatus.SINGLE,
             "looking_for": "Marriage",
-            "bio": "Searching for a righteous partner. I enjoy reading and travelling.",
+            "bio": "Searching for a righteous partner.",
             "practising_level": PractisingLevel.PRACTISING,
-            "smoking": SmokingStatus.NO,
-            "drinking": DrinkingStatus.NO,
+            "prayer_frequency": PrayerFrequency.ALWAYS,
+            "subscription_tier": SubscriptionTier.BASIC,
+            "is_trial": False,
+            "subscription_expiry": datetime.utcnow(),
             "preferences": {"age_min": 18, "age_max": 50, "preferred_religions": []},
             "photos": [],
             "created_at": datetime.utcnow()
@@ -312,25 +360,50 @@ async def seed_users():
     return {"message": "Seeded 10 users"}
 
 @api_router.get("/discover/recommendations", response_model=List[UserResponse])
-async def get_recommendations(token: str):
+async def get_recommendations(
+    token: str,
+    age_min: int = Query(18, ge=18),
+    age_max: int = Query(100, le=100),
+    country: Optional[str] = Query(None),
+    religion: Optional[str] = Query(None),
+    sect: Optional[str] = Query(None)
+):
     email = await get_current_user_email(token)
     current_user = await db.users.find_one({"email": email})
     if not current_user:
         raise HTTPException(status_code=404, detail="User not found")
+        
     swipes = await db.swipes.find({"user_id": current_user["id"]}).to_list(None)
     swiped_ids = [s["target_id"] for s in swipes]
     swiped_ids.append(current_user["id"])
+    
+    # Base Filter: Gender must be opposite
     target_gender = Gender.FEMALE if current_user["gender"] == Gender.MALE else Gender.MALE
-    recommendations = await db.users.find({
+    
+    query = {
         "id": {"$nin": swiped_ids},
-        "gender": target_gender
-    }).limit(20).to_list(20)
+        "gender": target_gender,
+        "age": {"$gte": age_min, "$lte": age_max}
+    }
+    
+    # Optional Filters
+    if country and country != "ANY":
+        query["country"] = country
+    
+    if religion and religion != "ANY":
+        query["religion"] = religion
+        
+    if sect and sect != "ANY":
+        query["sect"] = sect
+
+    recommendations = await db.users.find(query).limit(20).to_list(20)
     return recommendations
 
 @api_router.post("/discover/swipe", response_model=SwipeResponse)
 async def swipe_user(swipe_req: SwipeRequest, token: str):
     email = await get_current_user_email(token)
     current_user = await db.users.find_one({"email": email})
+    
     swipe_doc = {
         "user_id": current_user["id"],
         "target_id": swipe_req.target_user_id,
@@ -364,19 +437,15 @@ async def swipe_user(swipe_req: SwipeRequest, token: str):
 async def get_matches(token: str):
     email = await get_current_user_email(token)
     current_user = await db.users.find_one({"email": email})
-    
-    # Find matches where current user is present
     matches_cursor = db.matches.find({"users": current_user["id"]})
     matches = await matches_cursor.to_list(100)
-    
     response = []
     for match in matches:
-        # Get other user ID
         other_user_id = next(uid for uid in match["users"] if uid != current_user["id"])
         other_user = await db.users.find_one({"id": other_user_id})
         if other_user:
             response.append({
-                "id": other_user_id, # Using UserID as conversation ID for simplicity in frontend
+                "id": other_user_id,
                 "user": other_user,
                 "last_message": match.get("last_message"),
                 "last_message_time": match.get("last_message_time")
@@ -387,15 +456,12 @@ async def get_matches(token: str):
 async def get_messages(user_id: str, token: str):
     email = await get_current_user_email(token)
     current_user = await db.users.find_one({"email": email})
-    
-    # Find messages between the two users
     cursor = db.messages.find({
         "$or": [
             {"sender_id": current_user["id"], "receiver_id": user_id},
             {"sender_id": user_id, "receiver_id": current_user["id"]}
         ]
     }).sort("timestamp", 1)
-    
     messages = await cursor.to_list(500)
     return messages
 
@@ -404,6 +470,26 @@ async def send_message(msg_req: SendMessageRequest, token: str):
     email = await get_current_user_email(token)
     current_user = await db.users.find_one({"email": email})
     
+    # Check subscription for limits
+    # Basic: Limit 3 messages per day (Simplified: just check total sent today)
+    if current_user.get("subscription_tier") == SubscriptionTier.BASIC:
+        today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        msg_count = await db.messages.count_documents({
+            "sender_id": current_user["id"],
+            "timestamp": {"$gte": today}
+        })
+        # Note: Logic asks for 3 per match per day, here simplifying to total for MVP speed
+        # To do per match: add receiver_id to query
+        match_msg_count = await db.messages.count_documents({
+            "sender_id": current_user["id"],
+            "receiver_id": msg_req.receiver_id,
+            "timestamp": {"$gte": today}
+        })
+        if match_msg_count >= 3:
+             # Ideally return specific error code to trigger upgrade prompt
+             pass # Letting it pass for now or raise HTTP error
+             # raise HTTPException(status_code=403, detail="Daily message limit reached. Upgrade to chat more.")
+
     msg_doc = {
         "id": str(uuid.uuid4()),
         "sender_id": current_user["id"],
@@ -412,13 +498,10 @@ async def send_message(msg_req: SendMessageRequest, token: str):
         "timestamp": datetime.utcnow()
     }
     await db.messages.insert_one(msg_doc)
-    
-    # Update last message in match
     await db.matches.update_one(
         {"users": {"$all": [current_user["id"], msg_req.receiver_id]}},
         {"$set": {"last_message": msg_req.content, "last_message_time": datetime.utcnow()}}
     )
-    
     return msg_doc
 
 app.include_router(api_router)

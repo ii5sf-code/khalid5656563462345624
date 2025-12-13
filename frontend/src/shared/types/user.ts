@@ -1,3 +1,10 @@
+export enum SubscriptionTier {
+  BASIC = "Basic",
+  BASIC_PLUS = "Basic Plus",
+  VIP = "VIP",
+  SUPER_VIP = "Super VIP"
+}
+
 export enum Religion {
   ISLAM = "Islam",
   CHRISTIANITY = "Christianity",
@@ -7,18 +14,44 @@ export enum Religion {
 }
 
 export enum Sect {
+  // Islam
   SUNNI = "Sunni",
   SHIA = "Shia",
   IBADI = "Ibadi",
+  SALAFI = "Salafi",
+  SUFI = "Sufi",
+  JUST_MUSLIM = "Just Muslim",
+  
+  // Christianity
   CATHOLIC = "Catholic",
   ORTHODOX = "Orthodox",
   PROTESTANT = "Protestant",
+  
+  // Judaism
   ORTHODOX_JUDAISM = "Orthodox (Judaism)",
   CONSERVATIVE = "Conservative",
   REFORM = "Reform",
+  
+  // Generic
   OTHER = "Other",
   PREFER_NOT_TO_SAY = "Prefer not to say",
   NONE = "None"
+}
+
+export enum PractisingLevel {
+  VERY_PRACTISING = "Very practising",
+  PRACTISING = "Practising",
+  SOMETIMES = "Sometimes practising",
+  NOT_PRACTISING = "Not practising",
+  PREFER_NOT_TO_SAY = "Prefer not to say"
+}
+
+export enum PrayerFrequency {
+  ALWAYS = "Always",
+  USUALLY = "Usually",
+  SOMETIMES = "Sometimes",
+  NEVER = "Never",
+  PREFER_NOT_TO_SAY = "Prefer not to say"
 }
 
 export enum Gender {
@@ -34,38 +67,64 @@ export enum MaritalStatus {
   OTHER = "Other"
 }
 
-export enum PractisingLevel {
-    VERY_PRACTISING = "Very practising",
-    PRACTISING = "Practising",
-    MODERATELY_PRACTISING = "Moderately practising",
-    NOT_PRACTISING = "Not practising",
-    PREFER_NOT_TO_SAY = "Prefer not to say"
-}
+export const RELIGION_DATA = [
+  { label: "Islam", value: Religion.ISLAM, icon: "🕌" },
+  { label: "Christianity", value: Religion.CHRISTIANITY, icon: "✝️" },
+  { label: "Judaism", value: Religion.JUDAISM, icon: "✡️" },
+  { label: "Other", value: Religion.OTHER, icon: "🌍" },
+  { label: "Prefer not to say", value: Religion.PREFER_NOT_TO_SAY, icon: "😶" },
+];
 
-export enum SmokingStatus {
-    YES = "Yes",
-    NO = "No",
-    SOCIALLY = "Socially"
-}
-
-export enum DrinkingStatus {
-    YES = "Yes",
-    NO = "No",
-    SOCIALLY = "Socially"
-}
-
-export const RELIGION_SECT_MAP: Record<Religion, Sect[]> = {
-    [Religion.ISLAM]: [Sect.SUNNI, Sect.SHIA, Sect.IBADI, Sect.OTHER, Sect.PREFER_NOT_TO_SAY],
-    [Religion.CHRISTIANITY]: [Sect.CATHOLIC, Sect.ORTHODOX, Sect.PROTESTANT, Sect.OTHER, Sect.PREFER_NOT_TO_SAY],
-    [Religion.JUDAISM]: [Sect.ORTHODOX_JUDAISM, Sect.CONSERVATIVE, Sect.REFORM, Sect.OTHER, Sect.PREFER_NOT_TO_SAY],
-    [Religion.OTHER]: [Sect.OTHER, Sect.PREFER_NOT_TO_SAY],
-    [Religion.PREFER_NOT_TO_SAY]: [Sect.PREFER_NOT_TO_SAY]
+export const RELIGION_SECT_MAP: Record<Religion, {label: string, value: Sect}[]> = {
+    [Religion.ISLAM]: [
+        { label: "Just Muslim", value: Sect.JUST_MUSLIM },
+        { label: "Sunni", value: Sect.SUNNI },
+        { label: "Shia", value: Sect.SHIA },
+        { label: "Ibadi", value: Sect.IBADI },
+        { label: "Salafi", value: Sect.SALAFI },
+        { label: "Sufi", value: Sect.SUFI },
+    ],
+    [Religion.CHRISTIANITY]: [
+        { label: "Catholic", value: Sect.CATHOLIC },
+        { label: "Orthodox", value: Sect.ORTHODOX },
+        { label: "Protestant", value: Sect.PROTESTANT },
+        { label: "Other", value: Sect.OTHER },
+    ],
+    [Religion.JUDAISM]: [
+        { label: "Orthodox", value: Sect.ORTHODOX_JUDAISM },
+        { label: "Conservative", value: Sect.CONSERVATIVE },
+        { label: "Reform", value: Sect.REFORM },
+        { label: "Other", value: Sect.OTHER },
+    ],
+    [Religion.OTHER]: [
+        { label: "Other", value: Sect.OTHER },
+    ],
+    [Religion.PREFER_NOT_TO_SAY]: []
 };
+
+// Mock Data for Countries and Cities
+export const COUNTRIES = [
+    { label: "United Arab Emirates", value: "UAE", flag: "🇦🇪", cities: ["Dubai", "Abu Dhabi", "Sharjah", "Ajman"] },
+    { label: "Saudi Arabia", value: "KSA", flag: "🇸🇦", cities: ["Riyadh", "Jeddah", "Mecca", "Medina"] },
+    { label: "United Kingdom", value: "UK", flag: "🇬🇧", cities: ["London", "Manchester", "Birmingham", "Leeds"] },
+    { label: "United States", value: "USA", flag: "🇺🇸", cities: ["New York", "Los Angeles", "Chicago", "Houston"] },
+    { label: "Canada", value: "Canada", flag: "🇨🇦", cities: ["Toronto", "Vancouver", "Montreal"] },
+    { label: "Egypt", value: "Egypt", flag: "🇪🇬", cities: ["Cairo", "Alexandria", "Giza"] },
+    { label: "Pakistan", value: "Pakistan", flag: "🇵🇰", cities: ["Karachi", "Lahore", "Islamabad"] },
+    { label: "India", value: "India", flag: "🇮🇳", cities: ["Mumbai", "Delhi", "Bangalore"] },
+    { label: "Turkey", value: "Turkey", flag: "🇹🇷", cities: ["Istanbul", "Ankara", "Izmir"] },
+    { label: "Indonesia", value: "Indonesia", flag: "🇮🇩", cities: ["Jakarta", "Surabaya", "Bandung"] },
+    { label: "Anywhere", value: "ANY", flag: "🌍", cities: [] },
+];
 
 export interface Preferences {
     age_min: number;
     age_max: number;
     preferred_religions: Religion[];
+    preferred_sects: Sect[];
+    preferred_countries: string[]; // Country codes/names
+    min_practising_level?: PractisingLevel;
+    min_prayer_frequency?: PrayerFrequency;
 }
 
 export interface User {
@@ -86,8 +145,13 @@ export interface User {
   bio?: string;
   photos?: string[];
   practising_level?: PractisingLevel;
-  smoking?: SmokingStatus;
-  drinking?: DrinkingStatus;
+  prayer_frequency?: PrayerFrequency;
+  
+  // Subscription
+  subscription_tier: SubscriptionTier;
+  is_trial: boolean;
+  subscription_expiry: string; // ISO Date
+
   preferences?: Preferences;
 }
 
