@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, Dimensions, SafeAreaView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Image, Dimensions, TouchableOpacity, SafeAreaView } from 'react-native';
 import { router } from 'expo-router';
 import { theme } from '../../../shared/theme/theme';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 
 const { width } = Dimensions.get('window');
 
@@ -41,6 +42,12 @@ export const OnboardingScreen = () => {
     return (
         <SafeAreaView style={styles.container}>
             <View style={styles.content}>
+                
+                {/* Header Logo */}
+                <View style={styles.logoContainer}>
+                    <Image source={require('../../../../assets/images/logo-gold.png')} style={styles.logo} resizeMode="contain" />
+                </View>
+
                 {/* Carousel Placeholder */}
                 <View style={styles.carouselContainer}>
                     <View style={styles.iconContainer}>
@@ -75,7 +82,12 @@ export const OnboardingScreen = () => {
                     </TouchableOpacity>
 
                     <TouchableOpacity style={styles.emailButton} onPress={() => router.push('/auth/register')}>
-                         <Text style={styles.emailButtonText}>Continue with Email</Text>
+                         <LinearGradient 
+                            colors={[theme.colors.primary, theme.colors.primaryDark]}
+                            style={styles.gradientButton}
+                         >
+                            <Text style={styles.emailButtonText}>Continue with Email</Text>
+                         </LinearGradient>
                     </TouchableOpacity>
 
                     <View style={styles.loginRow}>
@@ -100,6 +112,14 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         padding: theme.spacing.l,
     },
+    logoContainer: {
+        alignItems: 'center',
+        marginTop: 20,
+    },
+    logo: {
+        width: 150,
+        height: 60,
+    },
     carouselContainer: {
         flex: 1,
         justifyContent: 'center',
@@ -109,7 +129,7 @@ const styles = StyleSheet.create({
         width: 150,
         height: 150,
         borderRadius: 75,
-        backgroundColor: theme.colors.backgroundSecondary,
+        backgroundColor: theme.colors.primaryLight,
         justifyContent: 'center',
         alignItems: 'center',
         marginBottom: theme.spacing.xl,
@@ -169,10 +189,13 @@ const styles = StyleSheet.create({
         color: '#000',
     },
     emailButton: {
-        padding: theme.spacing.m,
         borderRadius: 30,
-        backgroundColor: theme.colors.primary,
+        overflow: 'hidden',
+    },
+    gradientButton: {
+        padding: theme.spacing.m,
         alignItems: 'center',
+        justifyContent: 'center',
     },
     emailButtonText: {
         color: '#fff',
