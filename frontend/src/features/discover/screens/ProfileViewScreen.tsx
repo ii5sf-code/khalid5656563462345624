@@ -84,8 +84,28 @@ export const ProfileViewScreen = () => {
                     <Ionicons name="arrow-back" size={24} color="#000" />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Profile</Text>
-                <TouchableOpacity style={styles.reportButton}>
-                    <Ionicons name="flag-outline" size={22} color={theme.colors.error} />
+                <TouchableOpacity 
+                    style={styles.reportButton}
+                    onPress={() => {
+                        Alert.alert(
+                            "الخيارات",
+                            `ماذا تريد أن تفعل مع ${user?.name}؟`,
+                            [
+                                { text: "إلغاء", style: "cancel" },
+                                { 
+                                    text: "🚫 حظر", 
+                                    style: "destructive",
+                                    onPress: handleBlock
+                                },
+                                { 
+                                    text: "⚠️ إبلاغ", 
+                                    onPress: () => setShowReportModal(true)
+                                }
+                            ]
+                        );
+                    }}
+                >
+                    <Ionicons name="ellipsis-vertical" size={22} color="#000" />
                 </TouchableOpacity>
             </View>
 
