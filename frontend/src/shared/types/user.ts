@@ -16,25 +16,18 @@ export enum Religion {
 }
 
 export enum Sect {
-  // Islam
   SUNNI = "Sunni",
   SHIA = "Shia",
   IBADI = "Ibadi",
   SALAFI = "Salafi",
   SUFI = "Sufi",
   JUST_MUSLIM = "Just Muslim",
-  
-  // Christianity
   CATHOLIC = "Catholic",
   ORTHODOX = "Orthodox",
   PROTESTANT = "Protestant",
-  
-  // Judaism
   ORTHODOX_JUDAISM = "Orthodox (Judaism)",
   CONSERVATIVE = "Conservative",
   REFORM = "Reform",
-  
-  // Generic
   OTHER = "Other",
   PREFER_NOT_TO_SAY = "Prefer not to say",
   NONE = "None"
@@ -77,6 +70,24 @@ export const RELIGION_DATA = [
   { label: "Prefer not to say", value: Religion.PREFER_NOT_TO_SAY, icon: "😶" },
 ];
 
+export const INTERESTS_DATA = [
+    { label: "Travel", value: "Travel", icon: "✈️" },
+    { label: "Cooking", value: "Cooking", icon: "🍳" },
+    { label: "Gym", value: "Gym", icon: "🏋️‍♂️" },
+    { label: "Reading", value: "Reading", icon: "📚" },
+    { label: "Art", value: "Art", icon: "🎨" },
+    { label: "Gaming", value: "Gaming", icon: "🎮" },
+    { label: "Music", value: "Music", icon: "🎵" },
+    { label: "Photography", value: "Photography", icon: "📸" },
+    { label: "Nature", value: "Nature", icon: "🌳" },
+    { label: "Pets", value: "Pets", icon: "🐱" },
+    { label: "Fashion", value: "Fashion", icon: "👗" },
+    { label: "Business", value: "Business", icon: "💼" },
+    { label: "Cars", value: "Cars", icon: "🚗" },
+    { label: "Foodie", value: "Foodie", icon: "🍔" },
+    { label: "Movies", value: "Movies", icon: "🎬" },
+];
+
 export const RELIGION_SECT_MAP: Record<Religion, {label: string, value: Sect}[]> = {
     [Religion.ISLAM]: [
         { label: "Just Muslim", value: Sect.JUST_MUSLIM },
@@ -104,7 +115,6 @@ export const RELIGION_SECT_MAP: Record<Religion, {label: string, value: Sect}[]>
     [Religion.PREFER_NOT_TO_SAY]: []
 };
 
-// Re-export countries from config to maintain compatibility if imports are mixed
 export { COUNTRIES };
 
 export interface Preferences {
@@ -112,8 +122,8 @@ export interface Preferences {
     age_max: number;
     preferred_religions: Religion[];
     preferred_sects: Sect[];
-    preferred_countries: string[]; // Living in
-    preferred_nationalities: string[]; // Nationality
+    preferred_countries: string[]; 
+    preferred_nationalities: string[]; 
     min_practising_level?: PractisingLevel;
     min_prayer_frequency?: PrayerFrequency;
 }
@@ -122,29 +132,29 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  dob: string; // ISO Date String (YYYY-MM-DD)
   age: number;
   gender: Gender;
   
-  country: string; // Living in Country
-  city: string; // Living in City
-  nationality: string; // Origin
+  country: string; 
+  city: string; 
+  nationality: string; 
   
   religion: Religion;
   sect: Sect;
   marital_status: MaritalStatus;
   looking_for: string;
+  interests: string[]; // List of interest values
   avatar?: string;
   
-  // Extended
   bio?: string;
   photos?: string[];
   practising_level?: PractisingLevel;
   prayer_frequency?: PrayerFrequency;
   
-  // Subscription
   subscription_tier: SubscriptionTier;
   is_trial: boolean;
-  subscription_expiry: string; // ISO Date
+  subscription_expiry: string; 
 
   preferences?: Preferences;
 }

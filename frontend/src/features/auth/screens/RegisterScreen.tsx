@@ -1,42 +1,52 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, ScrollView, Alert, Modal } from 'react-native';
 import { useAuthStore } from '../store/authStore';
 import { router } from 'expo-router';
 import { theme } from '../../../shared/theme/theme';
-import { Religion, Sect, Gender, MaritalStatus, RELIGION_SECT_MAP, RELIGION_DATA } from '../../../shared/types/user';
+import { Religion, Sect, Gender, MaritalStatus, RELIGION_SECT_MAP, RELIGION_DATA, INTERESTS_DATA } from '../../../shared/types/user';
 import { Ionicons } from '@expo/vector-icons';
 import { SmartPicker } from '../../../shared/components/SmartPicker';
 import { CountryCityPicker } from '../../../shared/components/CountryCityPicker';
 import { COUNTRIES } from '../../../config/countries';
 
-// Step Types
 enum RegisterStep {
     BASIC_INFO = 0,
-    DEMOGRAPHICS = 1,
+    DOB = 1,
     LOCATION = 2,
-    RELIGION = 3
+    RELIGION = 3,
+    INTERESTS = 4
 }
 
 export const RegisterScreen = () => {
   const [step, setStep] = useState<RegisterStep>(RegisterStep.BASIC_INFO);
   
+  // Basic
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  
-  const [age, setAge] = useState('');
   const [gender, setGender] = useState<Gender>(Gender.MALE);
+  
+  // DOB
+  const [day, setDay] = useState('');
+  const [month, setMonth] = useState('');
+  const [year, setYear] = useState('');
+  const [age, setAge] = useState(0);
   
   // Location
   const [country, setCountry] = useState('');
   const [city, setCity] = useState('');
   const [nationality, setNationality] = useState('');
   
+  // Faith
   const [religion, setReligion] = useState<Religion>(Religion.ISLAM);
   const [sect, setSect] = useState<Sect>(Sect.SUNNI);
   const [maritalStatus, setMaritalStatus] = useState<MaritalStatus>(MaritalStatus.SINGLE);
   const [lookingFor, setLookingFor] = useState('Marriage');
 
+  // Interests
+  const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
+
+  // Pickers
   const [showReligionPicker, setShowReligionPicker] = useState(false);
   const [showSectPicker, setShowSectPicker] = useState(false);
   const [showMaritalPicker, setShowMaritalPicker] = useState(false);
@@ -51,18 +61,32 @@ export const RegisterScreen = () => {
       }
   }, [religion]);
 
+  const calculateAge = () => {
+      if (!day || !month || !year) return 0;
+      const birthDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+      const today = new Date();
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const m = today.getMonth() - birthDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+          age--;
+      }
+      return age;
+  };
+
   const handleNext = () => {
       if (step === RegisterStep.BASIC_INFO) {
           if (!email || !password || !name) {
               Alert.alert("Missing Info", "Please fill in all fields.");
               return;
           }
-          setStep(RegisterStep.DEMOGRAPHICS);
-      } else if (step === RegisterStep.DEMOGRAPHICS) {
-          if (!age) {
-              Alert.alert("Missing Info", "Please enter your age.");
+          setStep(RegisterStep.DOB);
+      } else if (step === RegisterStep.DOB) {
+          const calcAge = calculateAge();
+          if (calcAge < 18) {
+              Alert.alert("Age Restriction", "You must be at least 18 years old.");
               return;
           }
+          setAge(calcAge);
           setStep(RegisterStep.LOCATION);
       } else if (step === RegisterStep.LOCATION) {
           if (!country || !city || !nationality) {
@@ -70,6 +94,8 @@ export const RegisterScreen = () => {
               return;
           }
           setStep(RegisterStep.RELIGION);
+      } else if (step === RegisterStep.RELIGION) {
+          setStep(RegisterStep.INTERESTS);
       }
   };
 
@@ -79,15 +105,22 @@ export const RegisterScreen = () => {
   };
 
   const handleSubmit = async () => {
+    if (selectedInterests.length < 3) {
+        Alert.alert("Interests", "Please select at least 3 interests.");
+        return;
+    }
+    
     try {
+        const dob = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
         await register({ 
             email, password, name, 
-            age: parseInt(age), 
+            age, dob,
             gender, 
             country, city, nationality,
             religion, sect, 
             marital_status: maritalStatus, 
-            looking_for: lookingFor 
+            looking_for: lookingFor,
+            interests: selectedInterests
         });
         router.replace('/(tabs)');
     } catch (e) {
@@ -95,10 +128,19 @@ export const RegisterScreen = () => {
     }
   };
 
+  const toggleInterest = (interest: string) => {
+      if (selectedInterests.includes(interest)) {
+          setSelectedInterests(selectedInterests.filter(i => i !== interest));
+      } else {
+          if (selectedInterests.length >= 10) return;
+          setSelectedInterests([...selectedInterests, interest]);
+      }
+  };
+
   const renderBasicInfo = () => (
       <View style={styles.stepContainer}>
-          <Text style={styles.stepTitle}>Let's get started</Text>
-          <Text style={styles.stepSubtitle}>Basic details to create your account</Text>
+          <Text style={styles.stepTitle}>Basic Info</Text>
+          <Text style={styles.stepSubtitle}>Let's create your account</Text>
           
           <Text style={styles.label}>Full Name</Text>
           <TextInput style={styles.input} placeholder="John Doe" value={name} onChangeText={setName} />
@@ -108,17 +150,7 @@ export const RegisterScreen = () => {
           
           <Text style={styles.label}>Password</Text>
           <TextInput style={styles.input} placeholder="********" value={password} onChangeText={setPassword} secureTextEntry />
-      </View>
-  );
 
-  const renderDemographics = () => (
-      <View style={styles.stepContainer}>
-          <Text style={styles.stepTitle}>Tell us about yourself</Text>
-          <Text style={styles.stepSubtitle}>This helps us find the right matches</Text>
-          
-          <Text style={styles.label}>Age</Text>
-          <TextInput style={styles.input} placeholder="25" value={age} onChangeText={setAge} keyboardType="number-pad" />
-          
           <Text style={styles.label}>Gender</Text>
           <View style={styles.genderContainer}>
               <TouchableOpacity 
@@ -136,7 +168,32 @@ export const RegisterScreen = () => {
                   <Text style={[styles.genderText, gender === Gender.FEMALE && styles.genderTextActive]}>Female</Text>
               </TouchableOpacity>
           </View>
-          <Text style={styles.warningText}>⚠️ Gender cannot be changed later</Text>
+      </View>
+  );
+
+  const renderDOB = () => (
+      <View style={styles.stepContainer}>
+          <Text style={styles.stepTitle}>Date of Birth</Text>
+          <Text style={styles.stepSubtitle}>Your age will be calculated.</Text>
+          
+          <View style={styles.dobRow}>
+              <View style={{flex: 1}}>
+                  <Text style={styles.label}>Day</Text>
+                  <TextInput style={styles.input} placeholder="DD" value={day} onChangeText={setDay} keyboardType="number-pad" maxLength={2} />
+              </View>
+              <View style={{flex: 1, marginHorizontal: 10}}>
+                  <Text style={styles.label}>Month</Text>
+                  <TextInput style={styles.input} placeholder="MM" value={month} onChangeText={setMonth} keyboardType="number-pad" maxLength={2} />
+              </View>
+              <View style={{flex: 1}}>
+                  <Text style={styles.label}>Year</Text>
+                  <TextInput style={styles.input} placeholder="YYYY" value={year} onChangeText={setYear} keyboardType="number-pad" maxLength={4} />
+              </View>
+          </View>
+          
+          {day && month && year && (
+              <Text style={styles.agePreview}>Age: {calculateAge()}</Text>
+          )}
       </View>
   );
 
@@ -231,6 +288,29 @@ export const RegisterScreen = () => {
       </View>
   );
 
+  const renderInterests = () => (
+      <View style={styles.stepContainer}>
+          <Text style={styles.stepTitle}>Interests</Text>
+          <Text style={styles.stepSubtitle}>Select at least 3 things you love</Text>
+          
+          <View style={styles.chipsContainer}>
+              {INTERESTS_DATA.map((item) => {
+                  const isSelected = selectedInterests.includes(item.value);
+                  return (
+                      <TouchableOpacity 
+                          key={item.value} 
+                          style={[styles.chip, isSelected && styles.chipSelected]}
+                          onPress={() => toggleInterest(item.value)}
+                      >
+                          <Text style={styles.chipIcon}>{item.icon}</Text>
+                          <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{item.label}</Text>
+                      </TouchableOpacity>
+                  );
+              })}
+          </View>
+      </View>
+  );
+
   return (
     <SafeAreaView style={styles.safeArea}>
         <View style={styles.header}>
@@ -238,26 +318,27 @@ export const RegisterScreen = () => {
                 <Ionicons name="arrow-back" size={24} color="#000" />
             </TouchableOpacity>
             <View style={styles.progressBar}>
-                <View style={[styles.progressFill, { width: `${((step + 1) / 4) * 100}%` }]} />
+                <View style={[styles.progressFill, { width: `${((step + 1) / 5) * 100}%` }]} />
             </View>
         </View>
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
             <ScrollView contentContainerStyle={styles.content}>
                 {step === RegisterStep.BASIC_INFO && renderBasicInfo()}
-                {step === RegisterStep.DEMOGRAPHICS && renderDemographics()}
+                {step === RegisterStep.DOB && renderDOB()}
                 {step === RegisterStep.LOCATION && renderLocation()}
                 {step === RegisterStep.RELIGION && renderReligion()}
+                {step === RegisterStep.INTERESTS && renderInterests()}
                 
                 {error && <Text style={styles.errorText}>{error}</Text>}
 
                 <TouchableOpacity 
                     style={[styles.button, loading && styles.buttonDisabled]} 
-                    onPress={step === RegisterStep.RELIGION ? handleSubmit : handleNext}
+                    onPress={step === RegisterStep.INTERESTS ? handleSubmit : handleNext}
                     disabled={loading}
                 >
                     <Text style={styles.buttonText}>
-                        {loading ? "Processing..." : step === RegisterStep.RELIGION ? "Finish Setup" : "Continue"}
+                        {loading ? "Processing..." : step === RegisterStep.INTERESTS ? "Finish Setup" : "Continue"}
                     </Text>
                 </TouchableOpacity>
             </ScrollView>
@@ -397,5 +478,48 @@ const styles = StyleSheet.create({
       color: theme.colors.error,
       textAlign: 'center',
       marginTop: theme.spacing.m,
+  },
+  dobRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+  },
+  agePreview: {
+      textAlign: 'center',
+      marginTop: 20,
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.colors.primary,
+  },
+  chipsContainer: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+  },
+  chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.colors.backgroundSecondary,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      borderRadius: 24,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      gap: 8,
+  },
+  chipSelected: {
+      backgroundColor: theme.colors.primaryLight,
+      borderColor: theme.colors.primary,
+  },
+  chipIcon: {
+      fontSize: 18,
+  },
+  chipText: {
+      fontSize: 14,
+      color: theme.colors.text,
+      fontWeight: '500',
+  },
+  chipTextSelected: {
+      color: theme.colors.primary,
+      fontWeight: 'bold',
   },
 });

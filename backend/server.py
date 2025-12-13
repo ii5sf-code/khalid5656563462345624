@@ -10,7 +10,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from enum import Enum
 from passlib.context import CryptContext
 from jose import JWTError, jwt
@@ -18,21 +18,17 @@ from jose import JWTError, jwt
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# --- Configuration ---
 MONGO_URL = os.environ['MONGO_URL']
 DB_NAME = os.environ['DB_NAME']
 SECRET_KEY = os.getenv("SECRET_KEY", "supersecretkey")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30000
 
-# --- Database Setup ---
 client = AsyncIOMotorClient(MONGO_URL)
 db = client[DB_NAME]
 
-# --- Security Setup ---
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-# --- App Setup ---
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
@@ -47,7 +43,6 @@ app.add_middleware(
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-# --- Exception Handlers ---
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     logger.error(f"Validation Error: {exc.errors()} - Body: {exc.body}")
@@ -56,29 +51,15 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         content={"detail": exc.errors(), "body": str(exc.body)},
     )
 
-# --- Enums (Kept for reference, but models use str to avoid 422 strictness) ---
 class SubscriptionTier(str, Enum):
     BASIC = "Basic"
     BASIC_PLUS = "Basic Plus"
     VIP = "VIP"
     SUPER_VIP = "Super VIP"
 
-class Religion(str, Enum):
-    ISLAM = "Islam"
-    CHRISTIANITY = "Christianity"
-    JUDAISM = "Judaism"
-    OTHER = "Other"
-    PREFER_NOT_TO_SAY = "Prefer not to say"
-
-class Gender(str, Enum):
-    MALE = "Male"
-    FEMALE = "Female"
-
 class SwipeAction(str, Enum):
     LIKE = "like"
     PASS = "pass"
-
-# --- Models ---
 
 class Preferences(BaseModel):
     age_min: int = 18
@@ -91,17 +72,20 @@ class Preferences(BaseModel):
 class UserBase(BaseModel):
     email: EmailStr
     name: str
+    dob: Optional[str] = None # ISO Date YYYY-MM-DD
     age: int
-    gender: str # Relaxed from Gender enum
+    gender: str 
     
     country: Optional[str] = "Unknown"
     city: Optional[str] = "Unknown"
     nationality: Optional[str] = None
     
-    religion: str # Relaxed
-    sect: str # Relaxed
-    marital_status: str # Relaxed
+    religion: str 
+    sect: str 
+    marital_status: str 
     looking_for: str = "Marriage"
+    
+    interests: List[str] = [] # New field
     
     bio: Optional[str] = None
     photos: List[str] = [] 
@@ -127,6 +111,7 @@ class UserUpdate(BaseModel):
     nationality: Optional[str] = None
     marital_status: Optional[str] = None
     looking_for: Optional[str] = None
+    interests: Optional[List[str]] = None
     bio: Optional[str] = None
     photos: Optional[List[str]] = None
     practising_level: Optional[str] = None
@@ -173,8 +158,6 @@ class MatchResponse(BaseModel):
     last_message: Optional[str] = None
     last_message_time: Optional[datetime] = None
 
-# --- Helpers ---
-
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
 
@@ -216,8 +199,6 @@ async def check_subscription_status(user: dict):
             user["is_trial"] = False
     return user
 
-# --- Routes ---
-
 @api_router.get("/")
 async def root():
     return {"message": "HalalVoice API Running"}
@@ -226,7 +207,6 @@ async def root():
 async def register(user_in: UserCreate):
     existing_user = await db.users.find_one({"email": user_in.email})
     if existing_user:
-        # Return 400 with message so frontend can show alert
         raise HTTPException(status_code=400, detail="Email already registered")
 
     hashed_password = get_password_hash(user_in.password)
@@ -309,7 +289,7 @@ async def seed_users():
     cities = ["London", "Dubai", "New York", "Cairo", "Toronto"]
     
     for i, name in enumerate(names):
-        gender = Gender.MALE.value if i % 2 == 0 else Gender.FEMALE.value
+        gender = "Male" if i % 2 == 0 else "Female"
         email = f"{name.lower()}{i}@example.com"
         country = countries[i % len(countries)]
         
@@ -319,17 +299,19 @@ async def seed_users():
             "hashed_password": get_password_hash("password123"),
             "name": name,
             "age": 22 + i,
+            "dob": "2000-01-01",
             "gender": gender,
             "country": country,
             "city": cities[i % len(cities)],
             "nationality": country, 
-            "religion": Religion.ISLAM.value,
-            "sect": Sect.SUNNI.value,
-            "marital_status": MaritalStatus.SINGLE.value,
+            "religion": "Islam",
+            "sect": "Sunni",
+            "marital_status": "Single",
             "looking_for": "Marriage",
+            "interests": ["Travel", "Reading"],
             "bio": "Searching for a righteous partner.",
-            "practising_level": PractisingLevel.PRACTISING.value,
-            "prayer_frequency": PrayerFrequency.ALWAYS.value,
+            "practising_level": "Practising",
+            "prayer_frequency": "Always",
             "subscription_tier": SubscriptionTier.BASIC.value,
             "is_trial": False,
             "subscription_expiry": datetime.utcnow(),
@@ -345,7 +327,7 @@ async def get_recommendations(
     token: str,
     age_min: int = Query(18, ge=18),
     age_max: int = Query(100, le=100),
-    country: Optional[str] = Query(None), # Living In
+    country: Optional[str] = Query(None), 
     nationality: Optional[str] = Query(None),
     religion: Optional[str] = Query(None),
     sect: Optional[str] = Query(None)
@@ -359,7 +341,7 @@ async def get_recommendations(
     swiped_ids = [s["target_id"] for s in swipes]
     swiped_ids.append(current_user["id"])
     
-    target_gender = Gender.FEMALE.value if current_user["gender"] == Gender.MALE.value else Gender.MALE.value
+    target_gender = "Female" if current_user["gender"] == "Male" else "Male"
     
     query = {
         "id": {"$nin": swiped_ids},
