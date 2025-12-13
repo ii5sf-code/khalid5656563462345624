@@ -266,6 +266,10 @@ const styles = StyleSheet.create({
         shadowRadius: 20,
         elevation: 10,
     },
+    cardImageWrapper: {
+        width: '100%',
+        height: '100%',
+    },
     cardImage: {
         width: '100%',
         height: '100%',
