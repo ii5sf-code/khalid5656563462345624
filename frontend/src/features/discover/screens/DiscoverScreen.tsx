@@ -234,6 +234,14 @@ export const DiscoverScreen = () => {
                     // Apply filters
                 }}
             />
+
+            {/* Match Popup */}
+            <MatchModal
+                visible={!!match}
+                matchedUser={match}
+                currentUser={user}
+                onClose={clearMatch}
+            />
         </SafeAreaView>
     );
 };
