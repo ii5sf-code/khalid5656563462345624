@@ -34,6 +34,26 @@ export enum MaritalStatus {
   OTHER = "Other"
 }
 
+export enum PractisingLevel {
+    VERY_PRACTISING = "Very practising",
+    PRACTISING = "Practising",
+    MODERATELY_PRACTISING = "Moderately practising",
+    NOT_PRACTISING = "Not practising",
+    PREFER_NOT_TO_SAY = "Prefer not to say"
+}
+
+export enum SmokingStatus {
+    YES = "Yes",
+    NO = "No",
+    SOCIALLY = "Socially"
+}
+
+export enum DrinkingStatus {
+    YES = "Yes",
+    NO = "No",
+    SOCIALLY = "Socially"
+}
+
 export const RELIGION_SECT_MAP: Record<Religion, Sect[]> = {
     [Religion.ISLAM]: [Sect.SUNNI, Sect.SHIA, Sect.IBADI, Sect.OTHER, Sect.PREFER_NOT_TO_SAY],
     [Religion.CHRISTIANITY]: [Sect.CATHOLIC, Sect.ORTHODOX, Sect.PROTESTANT, Sect.OTHER, Sect.PREFER_NOT_TO_SAY],
@@ -41,6 +61,12 @@ export const RELIGION_SECT_MAP: Record<Religion, Sect[]> = {
     [Religion.OTHER]: [Sect.OTHER, Sect.PREFER_NOT_TO_SAY],
     [Religion.PREFER_NOT_TO_SAY]: [Sect.PREFER_NOT_TO_SAY]
 };
+
+export interface Preferences {
+    age_min: number;
+    age_max: number;
+    preferred_religions: Religion[];
+}
 
 export interface User {
   id: string;
@@ -55,6 +81,14 @@ export interface User {
   marital_status: MaritalStatus;
   looking_for: string;
   avatar?: string;
+  
+  // Extended
+  bio?: string;
+  photos?: string[];
+  practising_level?: PractisingLevel;
+  smoking?: SmokingStatus;
+  drinking?: DrinkingStatus;
+  preferences?: Preferences;
 }
 
 export interface AuthResponse {

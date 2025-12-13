@@ -1,9 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, SafeAreaView } from 'react-native';
-import { Ionicons, MaterialIcons, Feather } from '@expo/vector-icons';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, SafeAreaView, Dimensions } from 'react-native';
+import { Ionicons, MaterialIcons, Feather, FontAwesome5 } from '@expo/vector-icons';
 import { theme } from '../../../shared/theme/theme';
 import { useAuthStore } from '../../auth/store/authStore';
 import { router } from 'expo-router';
+
+const { width } = Dimensions.get('window');
 
 export const ProfileScreen = () => {
   const user = useAuthStore((state) => state.user);
@@ -35,47 +37,69 @@ export const ProfileScreen = () => {
             </TouchableOpacity>
         </View>
 
-        {/* Profile Section */}
-        <View style={styles.profileSection}>
-            <View style={styles.avatarContainer}>
-                {/* Placeholder Avatar - could be user.avatar if available */}
-                <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>{user?.name?.[0] || 'K'}</Text>
+        {/* Profile Header (Large Image Style) */}
+        <View style={styles.profileHeader}>
+            <View style={styles.imageContainer}>
+                {user?.avatar ? (
+                     <Image source={{ uri: user.avatar }} style={styles.profileImage} />
+                ) : (
+                    <View style={styles.placeholderImage}>
+                        <Text style={styles.placeholderText}>{user?.name?.[0]}</Text>
+                    </View>
+                )}
+                
+                {/* Overlay Info */}
+                <View style={styles.overlayInfo}>
+                    <Text style={styles.nameAge}>{user?.name}, {user?.age}</Text>
+                    <View style={styles.locationRow}>
+                         <Ionicons name="location-sharp" size={16} color="#fff" />
+                         <Text style={styles.locationText}>{user?.city}, {user?.country}</Text>
+                    </View>
                 </View>
-                <View style={styles.avatarBadge} />
             </View>
-            <Text style={styles.profileName}>{user?.name || 'Guest'}</Text>
-            <Text style={styles.profileHandle}>{user?.email || '@guest'}</Text>
-            
-            {/* Religion & Sect Badge */}
-            {user?.religion && (
-                <View style={styles.religionBadge}>
-                    <Text style={styles.religionText}>
-                        {user.religion} {user.sect ? `• ${user.sect}` : ''}
-                    </Text>
-                </View>
-            )}
-
-            <TouchableOpacity>
-                <Text style={styles.viewProfileText}>View Profile</Text>
-            </TouchableOpacity>
         </View>
 
-        {/* Menu Items */}
+        {/* Action Buttons */}
+        <View style={styles.actionRow}>
+             <TouchableOpacity style={styles.editButton} onPress={() => router.push('/profile/edit')}>
+                 <Text style={styles.editButtonText}>Edit Profile</Text>
+             </TouchableOpacity>
+             <TouchableOpacity style={styles.settingsButton}>
+                  <Ionicons name="settings-outline" size={24} color={theme.colors.textSecondary} />
+             </TouchableOpacity>
+        </View>
+
+        {/* Bio Section */}
+        {user?.bio && (
+            <View style={styles.section}>
+                <Text style={styles.sectionTitle}>About Me</Text>
+                <Text style={styles.bioText}>{user.bio}</Text>
+            </View>
+        )}
+
+        {/* Faith Section */}
+        <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Faith</Text>
+            <View style={styles.tagsContainer}>
+                <Tag icon="moon" text={user?.religion} />
+                <Tag icon="book" text={user?.sect} />
+                <Tag icon="pray" text={user?.practising_level} />
+            </View>
+        </View>
+
+        {/* Lifestyle Section */}
+        <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Lifestyle</Text>
+            <View style={styles.tagsContainer}>
+                <Tag icon="heart" text={user?.marital_status} />
+                <Tag icon="smoking" text={`Smoking: ${user?.smoking || 'No'}`} />
+                <Tag icon="wine-glass" text={`Drinking: ${user?.drinking || 'No'}`} />
+            </View>
+        </View>
+
+        {/* Menu Items (Legacy) */}
         <View style={styles.menuList}>
-            <MenuItem 
-                icon={<Feather name="edit-2" size={22} color={theme.colors.text} />} 
-                label="Edit Profile" 
-            />
-            <MenuItem 
-                icon={<Feather name="bookmark" size={22} color={theme.colors.text} />} 
-                label="Saved Posts" 
-            />
-            <MenuItem 
-                icon={<Ionicons name="settings-outline" size={22} color={theme.colors.text} />} 
-                label="Settings" 
-            />
-            <MenuItem 
+             <MenuItem 
                 icon={<MaterialIcons name="security" size={22} color={theme.colors.text} />} 
                 label="Help & Support" 
             />
@@ -93,6 +117,16 @@ export const ProfileScreen = () => {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+const Tag = ({ icon, text }: { icon: string, text?: string }) => {
+    if (!text) return null;
+    return (
+        <View style={styles.tag}>
+             <FontAwesome5 name={icon} size={14} color={theme.colors.primary} style={{ marginRight: 8 }} />
+             <Text style={styles.tagText}>{text}</Text>
+        </View>
+    );
 }
 
 const MenuItem = ({ icon, label, onPress, textColor }: { icon: any, label: string, onPress?: () => void, textColor?: string }) => (
@@ -118,6 +152,7 @@ const styles = StyleSheet.create({
       justifyContent: 'center',
       paddingTop: 10,
       gap: 20,
+      marginBottom: 10,
   },
   headerTabItem: {
       alignItems: 'center',
@@ -146,70 +181,116 @@ const styles = StyleSheet.create({
   iconButton: {
       padding: 4,
   },
-  profileSection: {
-      alignItems: 'center',
-      marginTop: 30,
-      marginBottom: 30,
+  profileHeader: {
+      paddingHorizontal: 16,
+      marginBottom: 16,
   },
-  avatarContainer: {
+  imageContainer: {
+      width: '100%',
+      height: 400,
+      borderRadius: 20,
+      overflow: 'hidden',
+      backgroundColor: '#f0f0f0',
       position: 'relative',
-      marginBottom: 12,
   },
-  avatar: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
-      backgroundColor: '#FFE4C4', 
+  profileImage: {
+      width: '100%',
+      height: '100%',
+      resizeMode: 'cover',
+  },
+  placeholderImage: {
+      width: '100%',
+      height: '100%',
+      backgroundColor: '#ddd',
       justifyContent: 'center',
       alignItems: 'center',
-      borderWidth: 3,
-      borderColor: theme.colors.success,
   },
-  avatarText: {
-      fontSize: 32,
+  placeholderText: {
+      fontSize: 80,
+      color: '#aaa',
       fontWeight: 'bold',
-      color: '#E65100',
   },
-  avatarBadge: {
+  overlayInfo: {
       position: 'absolute',
-      bottom: 2,
-      right: 2,
-      width: 16,
-      height: 16,
-      borderRadius: 8,
-      backgroundColor: theme.colors.success,
-      borderWidth: 2,
-      borderColor: theme.colors.white,
+      bottom: 0,
+      left: 0,
+      right: 0,
+      padding: 20,
+      backgroundColor: 'rgba(0,0,0,0.3)', // Gradient would be better
   },
-  profileName: {
-      fontSize: 22,
+  nameAge: {
+      fontSize: 28,
       fontWeight: 'bold',
-      color: theme.colors.text,
-      marginBottom: 2,
-  },
-  profileHandle: {
-      fontSize: 14,
-      color: theme.colors.textSecondary,
+      color: '#fff',
       marginBottom: 4,
   },
-  religionBadge: {
+  locationRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+  },
+  locationText: {
+      color: '#fff',
+      fontSize: 16,
+      fontWeight: '500',
+  },
+  actionRow: {
+      flexDirection: 'row',
+      paddingHorizontal: 16,
+      gap: 12,
+      marginBottom: 24,
+  },
+  editButton: {
+      flex: 1,
+      backgroundColor: '#f0f0f0',
+      padding: 12,
+      borderRadius: 30,
+      alignItems: 'center',
+  },
+  editButtonText: {
+      fontWeight: '600',
+      fontSize: 16,
+  },
+  settingsButton: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: '#f0f0f0',
+      justifyContent: 'center',
+      alignItems: 'center',
+  },
+  section: {
+      paddingHorizontal: 20,
+      marginBottom: 24,
+  },
+  sectionTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      marginBottom: 12,
+  },
+  bioText: {
+      fontSize: 16,
+      color: theme.colors.textSecondary,
+      lineHeight: 24,
+  },
+  tagsContainer: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+  },
+  tag: {
+      flexDirection: 'row',
+      alignItems: 'center',
       backgroundColor: theme.colors.backgroundSecondary,
       paddingHorizontal: 12,
-      paddingVertical: 4,
-      borderRadius: 12,
-      marginBottom: 8,
+      paddingVertical: 8,
+      borderRadius: 20,
       borderWidth: 1,
       borderColor: theme.colors.border,
   },
-  religionText: {
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      fontWeight: '500',
-  },
-  viewProfileText: {
+  tagText: {
       fontSize: 14,
-      color: theme.colors.primary,
-      fontWeight: '600',
+      color: theme.colors.text,
   },
   menuList: {
       paddingHorizontal: 20,

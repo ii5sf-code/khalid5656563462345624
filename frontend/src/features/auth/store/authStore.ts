@@ -9,11 +9,12 @@ interface AuthState {
   error: string | null;
   login: (credentials: any) => Promise<void>;
   register: (data: any) => Promise<void>;
+  updateProfile: (data: Partial<User>) => Promise<void>; // Added this
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthenticated: false,
   user: null,
   loading: false,
@@ -38,6 +39,17 @@ export const useAuthStore = create<AuthState>((set) => ({
       } catch (e: any) {
            set({ loading: false, error: e.response?.data?.detail || 'Registration failed' });
            throw e;
+      }
+  },
+
+  updateProfile: async (data) => {
+      set({ loading: true, error: null });
+      try {
+          const updatedUser = await authService.updateProfile(data);
+          set({ user: updatedUser, loading: false });
+      } catch (e: any) {
+          set({ loading: false, error: 'Failed to update profile' });
+          throw e;
       }
   },
 

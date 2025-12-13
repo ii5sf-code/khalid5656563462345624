@@ -78,7 +78,29 @@ class MaritalStatus(str, Enum):
     ANNULLED = "Annulled"
     OTHER = "Other"
 
+class PractisingLevel(str, Enum):
+    VERY_PRACTISING = "Very practising"
+    PRACTISING = "Practising"
+    MODERATELY_PRACTISING = "Moderately practising"
+    NOT_PRACTISING = "Not practising"
+    PREFER_NOT_TO_SAY = "Prefer not to say"
+
+class SmokingStatus(str, Enum):
+    YES = "Yes"
+    NO = "No"
+    SOCIALLY = "Socially"
+
+class DrinkingStatus(str, Enum):
+    YES = "Yes"
+    NO = "No"
+    SOCIALLY = "Socially"
+
 # --- Models ---
+
+class Preferences(BaseModel):
+    age_min: int = 18
+    age_max: int = 100
+    preferred_religions: List[Religion] = []
 
 class UserBase(BaseModel):
     email: EmailStr
@@ -90,10 +112,32 @@ class UserBase(BaseModel):
     religion: Religion
     sect: Sect
     marital_status: MaritalStatus
-    looking_for: str = "Marriage" # Default to Marriage
+    looking_for: str = "Marriage"
+    
+    # Extended Profile
+    bio: Optional[str] = None
+    photos: List[str] = [] # Base64 strings
+    practising_level: Optional[PractisingLevel] = None
+    smoking: Optional[SmokingStatus] = None
+    drinking: Optional[DrinkingStatus] = None
+    
+    preferences: Optional[Preferences] = None
 
 class UserCreate(UserBase):
     password: str
+
+class UserUpdate(BaseModel):
+    name: Optional[str] = None
+    country: Optional[str] = None
+    city: Optional[str] = None
+    marital_status: Optional[MaritalStatus] = None
+    looking_for: Optional[str] = None
+    bio: Optional[str] = None
+    photos: Optional[List[str]] = None
+    practising_level: Optional[PractisingLevel] = None
+    smoking: Optional[SmokingStatus] = None
+    drinking: Optional[DrinkingStatus] = None
+    preferences: Optional[Preferences] = None
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -101,7 +145,7 @@ class UserLogin(BaseModel):
 
 class UserResponse(UserBase):
     id: str
-    avatar: Optional[str] = None
+    avatar: Optional[str] = None # Keeping for backward compat, but photos[0] should be main
 
 class Token(BaseModel):
     access_token: str
@@ -142,7 +186,14 @@ async def register(user_in: UserCreate):
     user_dict["hashed_password"] = hashed_password
     user_dict["id"] = str(uuid.uuid4())
     user_dict["created_at"] = datetime.utcnow()
-    user_dict["avatar"] = None
+    
+    # Set default preferences if not provided
+    if not user_dict.get("preferences"):
+        user_dict["preferences"] = {
+            "age_min": 18,
+            "age_max": 100,
+            "preferred_religions": []
+        }
 
     await db.users.insert_one(user_dict)
     
@@ -185,6 +236,29 @@ async def read_users_me(token: str):
     user = await db.users.find_one({"email": email})
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+@api_router.put("/users/me", response_model=UserResponse)
+async def update_user_me(user_update: UserUpdate, token: str):
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        email: str = payload.get("sub")
+        if email is None:
+             raise HTTPException(status_code=401, detail="Invalid token")
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+        
+    # Filter out None values to only update what's sent
+    update_data = {k: v for k, v in user_update.dict().items() if v is not None}
+    
+    if not update_data:
+        # Nothing to update, return current user
+        user = await db.users.find_one({"email": email})
+        return user
+
+    await db.users.update_one({"email": email}, {"$set": update_data})
+    
+    user = await db.users.find_one({"email": email})
     return user
 
 app.include_router(api_router)
