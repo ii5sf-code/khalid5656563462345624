@@ -29,13 +29,13 @@ export const MatchesScreen = () => {
         try {
             if (activeTab === 'matches') {
                 const res = await api.get(`/matches?token=${token}`);
-                setMatches(res.data.matches || []);
+                setMatches(res.data || []);
             } else if (activeTab === 'liked' && isPremium) {
                 const res = await api.get(`/likes/sent?token=${token}`);
-                setLiked(res.data.users || []);
+                setLiked(res.data?.users || res.data || []);
             } else if (activeTab === 'likesMe' && isPremium) {
                 const res = await api.get(`/likes/received?token=${token}`);
-                setLikesMe(res.data.users || []);
+                setLikesMe(res.data?.users || res.data || []);
             }
         } catch (e) {
             console.log('Error fetching data:', e);
