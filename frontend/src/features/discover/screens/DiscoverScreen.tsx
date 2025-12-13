@@ -193,7 +193,7 @@ export const DiscoverScreen = () => {
                         
                         {/* Tap to view profile hint */}
                         <Text style={styles.tapHint}>Tap to view full profile →</Text>
-                    </Pressable>
+                    </TouchableOpacity>
                 </Animated.View>
             </View>
 
