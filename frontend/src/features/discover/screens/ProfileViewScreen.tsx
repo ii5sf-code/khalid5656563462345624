@@ -181,6 +181,19 @@ export const ProfileViewScreen = () => {
                 <TouchableOpacity style={[styles.actionBtn, styles.passBtn]} onPress={() => router.back()}>
                     <Ionicons name="close" size={32} color="#FF4458" />
                 </TouchableOpacity>
+                
+                <TouchableOpacity 
+                    style={[styles.actionBtn, styles.messageBtn]} 
+                    onPress={() => {
+                        router.push({
+                            pathname: `/chat/${user.id}`,
+                            params: { user: JSON.stringify(user) }
+                        });
+                    }}
+                >
+                    <Ionicons name="chatbubble" size={28} color={theme.colors.primary} />
+                </TouchableOpacity>
+                
                 <TouchableOpacity style={[styles.actionBtn, styles.likeBtn]} onPress={() => {
                     // Handle like and go back
                     router.back();
