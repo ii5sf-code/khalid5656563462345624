@@ -76,25 +76,47 @@ class UserBase(BaseModel):
     age: int
     gender: str 
     
+    # Location
     country: Optional[str] = "Unknown"
     city: Optional[str] = "Unknown"
     nationality: Optional[str] = None
     
+    # Faith
     religion: str 
     sect: str 
-    marital_status: str 
-    looking_for: str = "Marriage"
-    
-    interests: List[str] = [] # New field
-    
-    bio: Optional[str] = None
-    photos: List[str] = [] 
     practising_level: Optional[str] = None
     prayer_frequency: Optional[str] = None
     
+    # Marital & Family
+    marital_status: str 
+    marriage_type: Optional[str] = None
+    has_children: Optional[str] = None
+    looking_for: str = "Marriage"
+    future_plans: Optional[str] = None
+    
+    # Appearance
+    height: Optional[int] = None
+    skin_tone: Optional[str] = None
+    
+    # Work & Education
+    employment: Optional[str] = None
+    job_title: Optional[str] = None
+    education: Optional[str] = None
+    
+    # Personality & Lifestyle
+    personality: Optional[str] = None
+    languages: List[str] = []
+    interests: List[str] = []
+    bio: Optional[str] = None
+    
+    # Habits
     smoking: Optional[str] = None
     drinking: Optional[str] = None
     
+    # Media
+    photos: List[str] = [] 
+    
+    # Subscription
     subscription_tier: str = "Super VIP" 
     is_trial: bool = True
     subscription_expiry: datetime = Field(default_factory=lambda: datetime.utcnow() + timedelta(days=3))
@@ -109,15 +131,40 @@ class UserUpdate(BaseModel):
     country: Optional[str] = None
     city: Optional[str] = None
     nationality: Optional[str] = None
-    marital_status: Optional[str] = None
-    looking_for: Optional[str] = None
-    interests: Optional[List[str]] = None
-    bio: Optional[str] = None
-    photos: Optional[List[str]] = None
+    
+    # Faith
     practising_level: Optional[str] = None
     prayer_frequency: Optional[str] = None
+    
+    # Marital & Family
+    marital_status: Optional[str] = None
+    marriage_type: Optional[str] = None
+    has_children: Optional[str] = None
+    looking_for: Optional[str] = None
+    future_plans: Optional[str] = None
+    
+    # Appearance
+    height: Optional[int] = None
+    skin_tone: Optional[str] = None
+    
+    # Work & Education
+    employment: Optional[str] = None
+    job_title: Optional[str] = None
+    education: Optional[str] = None
+    
+    # Personality & Lifestyle
+    personality: Optional[str] = None
+    languages: Optional[List[str]] = None
+    interests: Optional[List[str]] = None
+    bio: Optional[str] = None
+    
+    # Habits
     smoking: Optional[str] = None
     drinking: Optional[str] = None
+    
+    # Media
+    photos: Optional[List[str]] = None
+    
     preferences: Optional[Preferences] = None
 
 class UserLogin(BaseModel):
