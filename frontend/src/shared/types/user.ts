@@ -328,6 +328,9 @@ export interface User {
   height?: number;
   skin_tone?: string;
   
+  // Health
+  health_status?: string;
+  
   // Work & Education
   employment?: EmploymentStatus;
   job_title?: string;
