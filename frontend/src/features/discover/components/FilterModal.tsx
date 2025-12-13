@@ -116,27 +116,27 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
                     {/* Height Range */}
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>الطول</Text>
-                        <Text style={styles.rangeText}>{localFilters.height_min || 140} - {localFilters.height_max || 200} سم</Text>
+                        <Text style={styles.rangeText}>{localFilters.height_min || 100} - {localFilters.height_max || 220} سم</Text>
                         <View style={styles.sliderContainer}>
-                            <Text style={styles.sliderLabel}>من: {localFilters.height_min || 140}</Text>
+                            <Text style={styles.sliderLabel}>من: {localFilters.height_min || 100}</Text>
                             <Slider
                                 style={{flex: 1}}
-                                minimumValue={140}
+                                minimumValue={100}
                                 maximumValue={220}
                                 step={1}
-                                value={localFilters.height_min || 140}
+                                value={localFilters.height_min || 100}
                                 onValueChange={(val) => updateFilter('height_min', Math.round(val))}
                                 minimumTrackTintColor={theme.colors.primary}
                             />
                         </View>
                         <View style={styles.sliderContainer}>
-                            <Text style={styles.sliderLabel}>إلى: {localFilters.height_max || 200}</Text>
+                            <Text style={styles.sliderLabel}>إلى: {localFilters.height_max || 220}</Text>
                             <Slider
                                 style={{flex: 1}}
-                                minimumValue={140}
+                                minimumValue={100}
                                 maximumValue={220}
                                 step={1}
-                                value={localFilters.height_max || 200}
+                                value={localFilters.height_max || 220}
                                 onValueChange={(val) => updateFilter('height_max', Math.round(val))}
                                 minimumTrackTintColor={theme.colors.primary}
                             />
