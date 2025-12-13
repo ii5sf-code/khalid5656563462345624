@@ -113,7 +113,7 @@ export const ChatListScreen = ({ type }: { type: 'matches' | 'chats' }) => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: theme.colors.background,
+        backgroundColor: '#fff',
     },
     center: {
         flex: 1,
@@ -121,44 +121,86 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     header: {
-        padding: 16,
+        padding: 20,
         borderBottomWidth: 1,
-        borderBottomColor: theme.colors.border,
+        borderBottomColor: '#eee',
     },
     title: {
-        fontSize: 24,
+        fontSize: 28,
         fontWeight: 'bold',
+        color: theme.colors.text,
+    },
+    emptyContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 40,
+    },
+    emptyTitle: {
+        fontSize: 22,
+        fontWeight: 'bold',
+        color: theme.colors.text,
+        marginTop: 20,
     },
     emptyText: {
+        fontSize: 15,
         color: theme.colors.textSecondary,
-        fontSize: 16,
+        textAlign: 'center',
+        marginTop: 10,
     },
-    item: {
+    discoverButton: {
+        backgroundColor: theme.colors.primary,
+        paddingHorizontal: 30,
+        paddingVertical: 14,
+        borderRadius: 25,
+        marginTop: 30,
+    },
+    discoverButtonText: {
+        color: '#fff',
+        fontSize: 16,
+        fontWeight: '600',
+    },
+    chatItem: {
         flexDirection: 'row',
         padding: 16,
-        borderBottomWidth: 1,
-        borderBottomColor: '#f0f0f0',
         alignItems: 'center',
     },
     avatar: {
-        width: 50,
-        height: 50,
-        borderRadius: 25,
-        backgroundColor: '#eee',
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 16,
+        width: 60,
+        height: 60,
+        borderRadius: 30,
+        marginRight: 14,
     },
-    info: {
+    chatInfo: {
         flex: 1,
     },
-    name: {
-        fontSize: 16,
-        fontWeight: 'bold',
+    chatHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
         marginBottom: 4,
     },
-    lastMsg: {
-        fontSize: 14,
+    chatName: {
+        fontSize: 17,
+        fontWeight: '600',
+        color: theme.colors.text,
+    },
+    chatTime: {
+        fontSize: 13,
         color: theme.colors.textSecondary,
+    },
+    chatPreview: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    lastMessage: {
+        fontSize: 15,
+        color: theme.colors.textSecondary,
+        flex: 1,
+    },
+    separator: {
+        height: 1,
+        backgroundColor: '#f0f0f0',
+        marginLeft: 90,
     },
 });
