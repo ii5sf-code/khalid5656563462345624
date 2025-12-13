@@ -9,7 +9,8 @@ import {
     RELIGION_SECT_MAP, RELIGION_DATA, INTERESTS_DATA, 
     MARITAL_STATUS_DATA, MARRIAGE_TYPE_DATA, HAS_CHILDREN_DATA,
     EMPLOYMENT_DATA, EDUCATION_DATA, PERSONALITY_DATA,
-    HEIGHT_OPTIONS, SKIN_TONE_DATA, LANGUAGES_DATA, FUTURE_PLANS_DATA
+    HEIGHT_OPTIONS, SKIN_TONE_DATA, LANGUAGES_DATA, FUTURE_PLANS_DATA,
+    HEALTH_STATUS_DATA
 } from '../../../shared/types/user';
 import { Ionicons } from '@expo/vector-icons';
 import { SmartPicker } from '../../../shared/components/SmartPicker';
