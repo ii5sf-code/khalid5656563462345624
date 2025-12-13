@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Dimensions, ActivityIndicator, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Dimensions, ActivityIndicator, Image, Modal } from 'react-native';
 import { useVoiceStore } from '../store/voiceStore';
 import { theme } from '../../../shared/theme/theme';
 import { Ionicons, MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, withSequence } from 'react-native-reanimated';
+import { useAuthStore } from '../../auth/store/authStore';
+import { SubscriptionTier, Preferences } from '../../../shared/types/user';
+import { router } from 'expo-router';
+import { FilterModal } from '../../discover/components/FilterModal';
 
 const { width } = Dimensions.get('window');
 
@@ -16,7 +20,7 @@ const PulseCircle = ({ delay = 0 }) => {
         scale.value = withRepeat(
             withSequence(
                 withTiming(1.5, { duration: 2000 }),
-                withTiming(1, { duration: 0 }) // Reset
+                withTiming(1, { duration: 0 }) 
             ),
             -1,
             false
@@ -24,7 +28,7 @@ const PulseCircle = ({ delay = 0 }) => {
         opacity.value = withRepeat(
             withSequence(
                 withTiming(0, { duration: 2000 }),
-                withTiming(0.3, { duration: 0 }) // Reset
+                withTiming(0.3, { duration: 0 }) 
             ),
             -1,
             false
@@ -41,7 +45,18 @@ const PulseCircle = ({ delay = 0 }) => {
 
 export const VoiceMatchScreen = () => {
     const { status, partner, duration, startSearch, endCall, tick } = useVoiceStore();
+    const user = useAuthStore(state => state.user);
     const [muted, setMuted] = useState(false);
+    
+    // Filters
+    const [showFilters, setShowFilters] = useState(false);
+    const [filters, setFilters] = useState<Preferences>({
+        age_min: 18,
+        age_max: 50,
+        preferred_religions: [],
+        preferred_sects: [],
+        preferred_countries: []
+    });
 
     useEffect(() => {
         let interval: any;
@@ -57,17 +72,38 @@ export const VoiceMatchScreen = () => {
         return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
     };
 
+    const handleStartSearch = () => {
+        // Gate access logic
+        const canAccess = user?.subscription_tier === SubscriptionTier.VIP || 
+                          user?.subscription_tier === SubscriptionTier.SUPER_VIP ||
+                          user?.is_trial; // Allow if trial active
+
+        if (!canAccess) {
+            router.push('/subscription');
+            return;
+        }
+        
+        startSearch();
+    };
+
     if (status === 'idle') {
         return (
             <SafeAreaView style={styles.container}>
+                <View style={styles.header}>
+                    <Text style={styles.headerTitle}>Voice Match</Text>
+                    <TouchableOpacity style={styles.filterBtn} onPress={() => setShowFilters(true)}>
+                        <Ionicons name="options" size={24} color={theme.colors.text} />
+                    </TouchableOpacity>
+                </View>
+
                 <View style={styles.content}>
                     <View style={styles.heroSection}>
                         <LinearGradient colors={[theme.colors.primary, '#FF758C']} style={styles.heroIconCircle}>
                             <Ionicons name="mic" size={60} color="#fff" />
                         </LinearGradient>
-                        <Text style={styles.title}>Voice Match</Text>
+                        <Text style={styles.title}>Speak First</Text>
                         <Text style={styles.subtitle}>
-                            Connect instantly with a random person. Audio only, pure conversation.
+                            Connect instantly with someone new. Audio only, no video.
                         </Text>
                     </View>
                     
@@ -77,17 +113,26 @@ export const VoiceMatchScreen = () => {
                         <Rule icon="time-outline" title="Quick Chat" text="3 min introductions" />
                     </View>
 
-                    <TouchableOpacity style={styles.startButton} onPress={startSearch}>
+                    <TouchableOpacity style={styles.startButton} onPress={handleStartSearch}>
                         <LinearGradient 
                             colors={[theme.colors.primary, '#D91E48']}
                             start={{x:0, y:0}} end={{x:1, y:0}}
                             style={styles.gradientButton}
                         >
-                            <Text style={styles.startButtonText}>Start Voice Match</Text>
+                            <Text style={styles.startButtonText}>
+                                {(user?.subscription_tier === SubscriptionTier.BASIC && !user?.is_trial) ? "Upgrade to Start" : "Start Voice Match"}
+                            </Text>
                             <Ionicons name="arrow-forward" size={24} color="#fff" />
                         </LinearGradient>
                     </TouchableOpacity>
                 </View>
+
+                <FilterModal 
+                    visible={showFilters} 
+                    onClose={() => setShowFilters(false)} 
+                    filters={filters}
+                    onApply={setFilters}
+                />
             </SafeAreaView>
         );
     }
@@ -182,7 +227,7 @@ export const VoiceMatchScreen = () => {
                 <Text style={styles.title}>Call Ended</Text>
                 <Text style={styles.subtitle}>Hope you had a nice conversation!</Text>
                 
-                <TouchableOpacity style={styles.startButton} onPress={startSearch}>
+                <TouchableOpacity style={styles.startButton} onPress={handleStartSearch}>
                     <LinearGradient 
                         colors={[theme.colors.primary, '#D91E48']}
                         style={styles.gradientButton}
@@ -215,6 +260,23 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: '#fff',
+    },
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingHorizontal: 20,
+        paddingTop: 10,
+    },
+    headerTitle: {
+        fontSize: 22,
+        fontWeight: 'bold',
+        color: theme.colors.text,
+    },
+    filterBtn: {
+        padding: 8,
+        backgroundColor: '#F5F5F5',
+        borderRadius: 12,
     },
     content: {
         flex: 1,
