@@ -68,7 +68,7 @@ export const LoginScreen = () => {
                     </TouchableOpacity>
 
                     <TouchableOpacity style={styles.linkButton} onPress={() => router.replace('/auth/register')}>
-                        <Text style={styles.linkText}>Don't have an account? Sign up</Text>
+                        <Text style={styles.linkText}>Don&apos;t have an account? Sign up</Text>
                     </TouchableOpacity>
                 </View>
             </View>

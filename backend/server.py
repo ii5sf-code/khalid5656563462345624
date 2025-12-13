@@ -187,7 +187,7 @@ async def check_subscription_status(user: dict):
         if isinstance(expiry, str):
             try:
                 expiry = datetime.fromisoformat(expiry)
-            except:
+            except ValueError:
                 pass 
         
         if datetime.utcnow() > expiry:
