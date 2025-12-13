@@ -9,8 +9,8 @@ export const ProfileScreen = () => {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     router.replace('/auth/login');
   };
 
@@ -38,7 +38,7 @@ export const ProfileScreen = () => {
         {/* Profile Section */}
         <View style={styles.profileSection}>
             <View style={styles.avatarContainer}>
-                {/* Placeholder Avatar */}
+                {/* Placeholder Avatar - could be user.avatar if available */}
                 <View style={styles.avatar}>
                     <Text style={styles.avatarText}>{user?.name?.[0] || 'K'}</Text>
                 </View>
@@ -46,6 +46,16 @@ export const ProfileScreen = () => {
             </View>
             <Text style={styles.profileName}>{user?.name || 'Guest'}</Text>
             <Text style={styles.profileHandle}>{user?.email || '@guest'}</Text>
+            
+            {/* Religion & Sect Badge */}
+            {user?.religion && (
+                <View style={styles.religionBadge}>
+                    <Text style={styles.religionText}>
+                        {user.religion} {user.sect ? `• ${user.sect}` : ''}
+                    </Text>
+                </View>
+            )}
+
             <TouchableOpacity>
                 <Text style={styles.viewProfileText}>View Profile</Text>
             </TouchableOpacity>
@@ -180,7 +190,21 @@ const styles = StyleSheet.create({
   profileHandle: {
       fontSize: 14,
       color: theme.colors.textSecondary,
+      marginBottom: 4,
+  },
+  religionBadge: {
+      backgroundColor: theme.colors.backgroundSecondary,
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      borderRadius: 12,
       marginBottom: 8,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+  },
+  religionText: {
+      fontSize: 12,
+      color: theme.colors.textSecondary,
+      fontWeight: '500',
   },
   viewProfileText: {
       fontSize: 14,
