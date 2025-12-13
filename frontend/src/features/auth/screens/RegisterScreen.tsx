@@ -1,9 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, ScrollView, Alert, Modal } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
 import { useAuthStore } from '../store/authStore';
 import { router } from 'expo-router';
 import { theme } from '../../../shared/theme/theme';
-import { Religion, Sect, Gender, MaritalStatus, RELIGION_SECT_MAP, RELIGION_DATA, INTERESTS_DATA } from '../../../shared/types/user';
+import { 
+    Religion, Sect, Gender, MaritalStatus, MarriageType, HasChildren,
+    EmploymentStatus, Education, Personality,
+    RELIGION_SECT_MAP, RELIGION_DATA, INTERESTS_DATA, 
+    MARITAL_STATUS_DATA, MARRIAGE_TYPE_DATA, HAS_CHILDREN_DATA,
+    EMPLOYMENT_DATA, EDUCATION_DATA, PERSONALITY_DATA,
+    HEIGHT_OPTIONS, SKIN_TONE_DATA, LANGUAGES_DATA, FUTURE_PLANS_DATA
+} from '../../../shared/types/user';
 import { Ionicons } from '@expo/vector-icons';
 import { SmartPicker } from '../../../shared/components/SmartPicker';
 import { CountryCityPicker } from '../../../shared/components/CountryCityPicker';
@@ -13,9 +20,15 @@ enum RegisterStep {
     BASIC_INFO = 0,
     DOB = 1,
     LOCATION = 2,
-    RELIGION = 3,
-    INTERESTS = 4
+    APPEARANCE = 3,
+    RELIGION = 4,
+    MARITAL = 5,
+    WORK = 6,
+    PERSONALITY = 7,
+    INTERESTS = 8
 }
+
+const TOTAL_STEPS = 9;
 
 export const RegisterScreen = () => {
   const [step, setStep] = useState<RegisterStep>(RegisterStep.BASIC_INFO);
@@ -37,11 +50,29 @@ export const RegisterScreen = () => {
   const [city, setCity] = useState('');
   const [nationality, setNationality] = useState('');
   
+  // Appearance
+  const [height, setHeight] = useState<number | null>(null);
+  const [skinTone, setSkinTone] = useState('');
+  
   // Faith
   const [religion, setReligion] = useState<Religion>(Religion.ISLAM);
   const [sect, setSect] = useState<Sect>(Sect.SUNNI);
+  
+  // Marital
   const [maritalStatus, setMaritalStatus] = useState<MaritalStatus>(MaritalStatus.SINGLE);
-  const [lookingFor, setLookingFor] = useState('Marriage');
+  const [marriageType, setMarriageType] = useState<MarriageType>(MarriageType.FIRST_MARRIAGE);
+  const [hasChildren, setHasChildren] = useState<HasChildren>(HasChildren.NO);
+  const [futurePlans, setFuturePlans] = useState('');
+  
+  // Work
+  const [employment, setEmployment] = useState<EmploymentStatus>(EmploymentStatus.EMPLOYED);
+  const [jobTitle, setJobTitle] = useState('');
+  const [education, setEducation] = useState<Education>(Education.BACHELORS);
+  
+  // Personality
+  const [personality, setPersonality] = useState<Personality>(Personality.AMBIVERT);
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>(['Arabic', 'English']);
+  const [bio, setBio] = useState('');
 
   // Interests
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
@@ -51,6 +82,15 @@ export const RegisterScreen = () => {
   const [showSectPicker, setShowSectPicker] = useState(false);
   const [showMaritalPicker, setShowMaritalPicker] = useState(false);
   const [showNationalityPicker, setShowNationalityPicker] = useState(false);
+  const [showHeightPicker, setShowHeightPicker] = useState(false);
+  const [showSkinTonePicker, setShowSkinTonePicker] = useState(false);
+  const [showMarriageTypePicker, setShowMarriageTypePicker] = useState(false);
+  const [showChildrenPicker, setShowChildrenPicker] = useState(false);
+  const [showFuturePlansPicker, setShowFuturePlansPicker] = useState(false);
+  const [showEmploymentPicker, setShowEmploymentPicker] = useState(false);
+  const [showEducationPicker, setShowEducationPicker] = useState(false);
+  const [showPersonalityPicker, setShowPersonalityPicker] = useState(false);
+  const [showLanguagesPicker, setShowLanguagesPicker] = useState(false);
 
   const { register, loading, error } = useAuthStore();
 
@@ -65,12 +105,12 @@ export const RegisterScreen = () => {
       if (!day || !month || !year) return 0;
       const birthDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
       const today = new Date();
-      let age = today.getFullYear() - birthDate.getFullYear();
+      let calcAge = today.getFullYear() - birthDate.getFullYear();
       const m = today.getMonth() - birthDate.getMonth();
       if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-          age--;
+          calcAge--;
       }
-      return age;
+      return calcAge;
   };
 
   const handleNext = () => {
@@ -93,8 +133,16 @@ export const RegisterScreen = () => {
               Alert.alert("Missing Info", "Please complete all location fields.");
               return;
           }
+          setStep(RegisterStep.APPEARANCE);
+      } else if (step === RegisterStep.APPEARANCE) {
           setStep(RegisterStep.RELIGION);
       } else if (step === RegisterStep.RELIGION) {
+          setStep(RegisterStep.MARITAL);
+      } else if (step === RegisterStep.MARITAL) {
+          setStep(RegisterStep.WORK);
+      } else if (step === RegisterStep.WORK) {
+          setStep(RegisterStep.PERSONALITY);
+      } else if (step === RegisterStep.PERSONALITY) {
           setStep(RegisterStep.INTERESTS);
       }
   };
@@ -117,9 +165,15 @@ export const RegisterScreen = () => {
             age, dob,
             gender, 
             country, city, nationality,
+            height, skin_tone: skinTone,
             religion, sect, 
             marital_status: maritalStatus, 
-            looking_for: lookingFor,
+            marriage_type: marriageType,
+            has_children: hasChildren,
+            future_plans: futurePlans,
+            employment, job_title: jobTitle, education,
+            personality, languages: selectedLanguages, bio,
+            looking_for: "Marriage",
             interests: selectedInterests
         });
         router.replace('/(tabs)');
@@ -137,9 +191,17 @@ export const RegisterScreen = () => {
       }
   };
 
+  const toggleLanguage = (lang: string) => {
+      if (selectedLanguages.includes(lang)) {
+          setSelectedLanguages(selectedLanguages.filter(l => l !== lang));
+      } else {
+          setSelectedLanguages([...selectedLanguages, lang]);
+      }
+  };
+
   const renderBasicInfo = () => (
       <View style={styles.stepContainer}>
-          <Text style={styles.stepTitle}>Basic Info</Text>
+          <Text style={styles.stepTitle}>👤 Basic Info</Text>
           <Text style={styles.stepSubtitle}>Let's create your account</Text>
           
           <Text style={styles.label}>Full Name</Text>
@@ -173,8 +235,8 @@ export const RegisterScreen = () => {
 
   const renderDOB = () => (
       <View style={styles.stepContainer}>
-          <Text style={styles.stepTitle}>Date of Birth</Text>
-          <Text style={styles.stepSubtitle}>Your age will be calculated.</Text>
+          <Text style={styles.stepTitle}>🎂 Date of Birth</Text>
+          <Text style={styles.stepSubtitle}>Your age will be calculated</Text>
           
           <View style={styles.dobRow}>
               <View style={{flex: 1}}>
@@ -199,10 +261,9 @@ export const RegisterScreen = () => {
 
   const renderLocation = () => (
       <View style={styles.stepContainer}>
-          <Text style={styles.stepTitle}>Where are you from?</Text>
+          <Text style={styles.stepTitle}>📍 Where are you from?</Text>
           <Text style={styles.stepSubtitle}>Nationality & Residence</Text>
           
-          {/* Nationality Picker */}
           <TouchableOpacity style={styles.pickerButton} onPress={() => setShowNationalityPicker(true)}>
               <Text style={styles.label}>Nationality</Text>
               <View style={styles.pickerValue}>
@@ -232,10 +293,55 @@ export const RegisterScreen = () => {
       </View>
   );
 
+  const renderAppearance = () => (
+      <View style={styles.stepContainer}>
+          <Text style={styles.stepTitle}>📏 Appearance</Text>
+          <Text style={styles.stepSubtitle}>Physical characteristics</Text>
+          
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowHeightPicker(true)}>
+              <Text style={styles.label}>Height</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {height ? HEIGHT_OPTIONS.find(h => h.value === height)?.label : 'Select'}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowSkinTonePicker(true)}>
+              <Text style={styles.label}>Skin Tone</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {skinTone ? `${SKIN_TONE_DATA.find(s => s.value === skinTone)?.icon} ${skinTone}` : 'Select'}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <SmartPicker
+              visible={showHeightPicker}
+              onClose={() => setShowHeightPicker(false)}
+              title="Select Height"
+              items={HEIGHT_OPTIONS.map(h => ({ label: h.label, value: h.value }))}
+              selectedValue={height}
+              onSelect={setHeight}
+          />
+
+          <SmartPicker
+              visible={showSkinTonePicker}
+              onClose={() => setShowSkinTonePicker(false)}
+              title="Select Skin Tone"
+              items={SKIN_TONE_DATA.map(s => ({ label: s.label, value: s.value, icon: s.icon }))}
+              selectedValue={skinTone}
+              onSelect={setSkinTone}
+          />
+      </View>
+  );
+
   const renderReligion = () => (
       <View style={styles.stepContainer}>
-          <Text style={styles.stepTitle}>Faith & Intentions</Text>
-          <Text style={styles.stepSubtitle}>What are you looking for?</Text>
+          <Text style={styles.stepTitle}>🕌 Faith</Text>
+          <Text style={styles.stepSubtitle}>Your religious background</Text>
           
           <TouchableOpacity style={styles.pickerButton} onPress={() => setShowReligionPicker(true)}>
               <Text style={styles.label}>Religion</Text>
@@ -249,14 +355,6 @@ export const RegisterScreen = () => {
               <Text style={styles.label}>Denomination</Text>
               <View style={styles.pickerValue}>
                   <Text style={styles.valueText}>{sect}</Text>
-                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
-              </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowMaritalPicker(true)}>
-              <Text style={styles.label}>Marital Status</Text>
-              <View style={styles.pickerValue}>
-                  <Text style={styles.valueText}>{maritalStatus}</Text>
                   <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
               </View>
           </TouchableOpacity>
@@ -277,20 +375,152 @@ export const RegisterScreen = () => {
               selectedValue={sect}
               onSelect={setSect}
           />
-          <SmartPicker
-              visible={showMaritalPicker}
-              onClose={() => setShowMaritalPicker(false)}
-              title="Marital Status"
-              items={Object.values(MaritalStatus).map(s => ({ label: s, value: s }))}
-              selectedValue={maritalStatus}
-              onSelect={setMaritalStatus}
+      </View>
+  );
+
+  const renderMarital = () => (
+      <View style={styles.stepContainer}>
+          <Text style={styles.stepTitle}>💍 Marital & Family</Text>
+          <Text style={styles.stepSubtitle}>Your status and intentions</Text>
+          
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowMaritalPicker(true)}>
+              <Text style={styles.label}>Marital Status</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {MARITAL_STATUS_DATA.find(m => m.value === maritalStatus)?.icon} {maritalStatus}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowMarriageTypePicker(true)}>
+              <Text style={styles.label}>Marriage Type</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {MARRIAGE_TYPE_DATA.find(m => m.value === marriageType)?.icon} {marriageType}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowChildrenPicker(true)}>
+              <Text style={styles.label}>Children</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {HAS_CHILDREN_DATA.find(h => h.value === hasChildren)?.icon} {hasChildren}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowFuturePlansPicker(true)}>
+              <Text style={styles.label}>Future Plans</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {futurePlans ? `${FUTURE_PLANS_DATA.find(f => f.value === futurePlans)?.icon} ${futurePlans}` : 'Select'}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <SmartPicker visible={showMaritalPicker} onClose={() => setShowMaritalPicker(false)} title="Marital Status"
+              items={MARITAL_STATUS_DATA} selectedValue={maritalStatus} onSelect={setMaritalStatus} />
+          <SmartPicker visible={showMarriageTypePicker} onClose={() => setShowMarriageTypePicker(false)} title="Marriage Type"
+              items={MARRIAGE_TYPE_DATA} selectedValue={marriageType} onSelect={setMarriageType} />
+          <SmartPicker visible={showChildrenPicker} onClose={() => setShowChildrenPicker(false)} title="Children"
+              items={HAS_CHILDREN_DATA} selectedValue={hasChildren} onSelect={setHasChildren} />
+          <SmartPicker visible={showFuturePlansPicker} onClose={() => setShowFuturePlansPicker(false)} title="Future Plans"
+              items={FUTURE_PLANS_DATA} selectedValue={futurePlans} onSelect={setFuturePlans} />
+      </View>
+  );
+
+  const renderWork = () => (
+      <View style={styles.stepContainer}>
+          <Text style={styles.stepTitle}>💼 Work & Education</Text>
+          <Text style={styles.stepSubtitle}>Your professional background</Text>
+          
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowEmploymentPicker(true)}>
+              <Text style={styles.label}>Employment</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {EMPLOYMENT_DATA.find(e => e.value === employment)?.icon} {employment}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <Text style={styles.label}>Job Title (Optional)</Text>
+          <TextInput style={styles.input} placeholder="e.g. Software Engineer" value={jobTitle} onChangeText={setJobTitle} />
+
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowEducationPicker(true)}>
+              <Text style={styles.label}>Education</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {EDUCATION_DATA.find(e => e.value === education)?.icon} {education}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <SmartPicker visible={showEmploymentPicker} onClose={() => setShowEmploymentPicker(false)} title="Employment Status"
+              items={EMPLOYMENT_DATA} selectedValue={employment} onSelect={setEmployment} />
+          <SmartPicker visible={showEducationPicker} onClose={() => setShowEducationPicker(false)} title="Education Level"
+              items={EDUCATION_DATA} selectedValue={education} onSelect={setEducation} />
+      </View>
+  );
+
+  const renderPersonality = () => (
+      <View style={styles.stepContainer}>
+          <Text style={styles.stepTitle}>🧠 Personality</Text>
+          <Text style={styles.stepSubtitle}>Tell us about yourself</Text>
+          
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowPersonalityPicker(true)}>
+              <Text style={styles.label}>Personality Type</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {PERSONALITY_DATA.find(p => p.value === personality)?.icon} {personality}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <Text style={styles.label}>Languages</Text>
+          <View style={styles.chipsContainer}>
+              {LANGUAGES_DATA.map((item) => {
+                  const isSelected = selectedLanguages.includes(item.value);
+                  return (
+                      <TouchableOpacity 
+                          key={item.value} 
+                          style={[styles.chip, isSelected && styles.chipSelected]}
+                          onPress={() => toggleLanguage(item.value)}
+                      >
+                          <Text style={styles.chipIcon}>{item.icon}</Text>
+                          <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{item.label}</Text>
+                      </TouchableOpacity>
+                  );
+              })}
+          </View>
+
+          <Text style={styles.label}>Bio</Text>
+          <TextInput 
+              style={[styles.input, styles.bioInput]} 
+              placeholder="Write something about yourself..." 
+              value={bio} 
+              onChangeText={setBio} 
+              multiline 
+              numberOfLines={4}
+              maxLength={300}
           />
+          <Text style={styles.charCount}>{bio.length}/300</Text>
+
+          <SmartPicker visible={showPersonalityPicker} onClose={() => setShowPersonalityPicker(false)} title="Personality Type"
+              items={PERSONALITY_DATA} selectedValue={personality} onSelect={setPersonality} />
       </View>
   );
 
   const renderInterests = () => (
       <View style={styles.stepContainer}>
-          <Text style={styles.stepTitle}>Interests</Text>
+          <Text style={styles.stepTitle}>❤️ Interests</Text>
           <Text style={styles.stepSubtitle}>Select at least 3 things you love</Text>
           
           <View style={styles.chipsContainer}>
@@ -308,6 +538,7 @@ export const RegisterScreen = () => {
                   );
               })}
           </View>
+          <Text style={styles.selectedCount}>{selectedInterests.length}/10 selected</Text>
       </View>
   );
 
@@ -318,16 +549,21 @@ export const RegisterScreen = () => {
                 <Ionicons name="arrow-back" size={24} color="#000" />
             </TouchableOpacity>
             <View style={styles.progressBar}>
-                <View style={[styles.progressFill, { width: `${((step + 1) / 5) * 100}%` }]} />
+                <View style={[styles.progressFill, { width: `${((step + 1) / TOTAL_STEPS) * 100}%` }]} />
             </View>
+            <Text style={styles.stepIndicator}>{step + 1}/{TOTAL_STEPS}</Text>
         </View>
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
-            <ScrollView contentContainerStyle={styles.content}>
+            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                 {step === RegisterStep.BASIC_INFO && renderBasicInfo()}
                 {step === RegisterStep.DOB && renderDOB()}
                 {step === RegisterStep.LOCATION && renderLocation()}
+                {step === RegisterStep.APPEARANCE && renderAppearance()}
                 {step === RegisterStep.RELIGION && renderReligion()}
+                {step === RegisterStep.MARITAL && renderMarital()}
+                {step === RegisterStep.WORK && renderWork()}
+                {step === RegisterStep.PERSONALITY && renderPersonality()}
                 {step === RegisterStep.INTERESTS && renderInterests()}
                 
                 {error && <Text style={styles.errorText}>{error}</Text>}
@@ -338,7 +574,7 @@ export const RegisterScreen = () => {
                     disabled={loading}
                 >
                     <Text style={styles.buttonText}>
-                        {loading ? "Processing..." : step === RegisterStep.INTERESTS ? "Finish Setup" : "Continue"}
+                        {loading ? "Processing..." : step === RegisterStep.INTERESTS ? "🎉 Finish Setup" : "Continue →"}
                     </Text>
                 </TouchableOpacity>
             </ScrollView>
@@ -373,6 +609,12 @@ const styles = StyleSheet.create({
       height: '100%',
       backgroundColor: theme.colors.primary,
       borderRadius: 2,
+  },
+  stepIndicator: {
+      marginLeft: 10,
+      fontSize: 12,
+      color: theme.colors.textSecondary,
+      fontWeight: '600',
   },
   container: {
       flex: 1,
@@ -409,6 +651,16 @@ const styles = StyleSheet.create({
       borderWidth: 1,
       borderColor: theme.colors.border,
   },
+  bioInput: {
+      height: 100,
+      textAlignVertical: 'top',
+  },
+  charCount: {
+      textAlign: 'right',
+      color: theme.colors.textSecondary,
+      fontSize: 12,
+      marginTop: 4,
+  },
   genderContainer: {
       flexDirection: 'row',
       gap: theme.spacing.m,
@@ -435,11 +687,6 @@ const styles = StyleSheet.create({
   },
   genderTextActive: {
       color: '#fff',
-  },
-  warningText: {
-      color: theme.colors.warning,
-      fontSize: 12,
-      marginTop: theme.spacing.s,
   },
   pickerButton: {
       backgroundColor: theme.colors.backgroundSecondary,
@@ -494,6 +741,7 @@ const styles = StyleSheet.create({
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 10,
+      marginTop: 10,
   },
   chip: {
       flexDirection: 'row',
@@ -521,5 +769,11 @@ const styles = StyleSheet.create({
   chipTextSelected: {
       color: theme.colors.primary,
       fontWeight: 'bold',
+  },
+  selectedCount: {
+      textAlign: 'center',
+      marginTop: 16,
+      fontSize: 14,
+      color: theme.colors.textSecondary,
   },
 });
