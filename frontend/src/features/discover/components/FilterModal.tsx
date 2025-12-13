@@ -99,7 +99,7 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
                             <Text style={styles.label}>Religion</Text>
                             <View style={styles.valueRow}>
                                 <Text style={styles.value}>
-                                    {localFilters.preferred_religions[0] || 'Any'}
+                                    {localFilters.preferred_religions && localFilters.preferred_religions.length > 0 ? localFilters.preferred_religions[0] : 'Any'}
                                 </Text>
                                 <Ionicons name="chevron-forward" size={20} color="#ccc" />
                             </View>
@@ -113,7 +113,7 @@ export const FilterModal = ({ visible, onClose, filters, onApply }: FilterModalP
                             <Text style={styles.label}>Denomination</Text>
                             <View style={styles.valueRow}>
                                 <Text style={styles.value}>
-                                    {localFilters.preferred_sects[0] || 'Any'}
+                                    {localFilters.preferred_sects && localFilters.preferred_sects.length > 0 ? localFilters.preferred_sects[0] : 'Any'}
                                 </Text>
                                 <Ionicons name="chevron-forward" size={20} color="#ccc" />
                             </View>
