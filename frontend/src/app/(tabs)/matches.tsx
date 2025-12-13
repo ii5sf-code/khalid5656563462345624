@@ -1,5 +1,5 @@
-import { ChatListScreen } from '../../features/chat/screens/ChatListScreen';
+import { MatchesScreen } from '../../features/matches/screens/MatchesScreen';
 
 export default function MatchesRoute() {
-  return <ChatListScreen type="matches" />;
+  return <MatchesScreen />;
 }
