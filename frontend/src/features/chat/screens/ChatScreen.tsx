@@ -19,8 +19,13 @@ export const ChatScreen = () => {
     const { user: currentUser, token } = useAuthStore();
     
     // Parse user data from params
-    const otherUser = params.user ? JSON.parse(params.user as string) : null;
-    const userId = otherUser?.id || params.userId;
+    let otherUser = null;
+    try {
+        otherUser = params.user ? JSON.parse(params.user as string) : null;
+    } catch (e) {
+        console.log('Error parsing user:', e);
+    }
+    const userId = otherUser?.id || params.userId as string;
     
     const [messages, setMessages] = useState<Message[]>([]);
     const [newMessage, setNewMessage] = useState('');
@@ -29,14 +34,21 @@ export const ChatScreen = () => {
     const flatListRef = useRef<FlatList>(null);
 
     useEffect(() => {
-        fetchMessages();
-        // Poll for new messages every 5 seconds
-        const interval = setInterval(fetchMessages, 5000);
-        return () => clearInterval(interval);
-    }, []);
+        if (userId && token) {
+            fetchMessages();
+            // Poll for new messages every 5 seconds
+            const interval = setInterval(fetchMessages, 5000);
+            return () => clearInterval(interval);
+        } else {
+            setLoading(false);
+        }
+    }, [userId, token]);
 
     const fetchMessages = async () => {
-        if (!token || !userId) return;
+        if (!token || !userId) {
+            setLoading(false);
+            return;
+        }
         try {
             const res = await api.get(`/messages/${userId}?token=${token}`);
             setMessages(res.data || []);
