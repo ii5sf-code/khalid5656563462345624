@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, SafeAreaView, ActivityIndicator, KeyboardAvoidingView, Platform, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useGlobalSearchParams } from 'expo-router';
 import { theme } from '../../../shared/theme/theme';
 import { useAuthStore } from '../../auth/store/authStore';
 import { api } from '../../../shared/services/api';
@@ -15,17 +15,25 @@ interface Message {
 }
 
 export const ChatScreen = () => {
-    const params = useLocalSearchParams();
+    const localParams = useLocalSearchParams();
+    const globalParams = useGlobalSearchParams();
     const { user: currentUser, token } = useAuthStore();
     
+    // Try to get userId from different sources
+    const userId = localParams.userId as string || globalParams.userId as string;
+    
     // Parse user data from params
-    let otherUser = null;
+    let otherUser: any = null;
     try {
-        otherUser = params.user ? JSON.parse(params.user as string) : null;
+        const userParam = localParams.user || globalParams.user;
+        if (userParam) {
+            otherUser = JSON.parse(userParam as string);
+        }
     } catch (e) {
         console.log('Error parsing user:', e);
     }
-    const userId = otherUser?.id || params.userId as string;
+    
+    const targetUserId = otherUser?.id || userId;
     
     const [messages, setMessages] = useState<Message[]>([]);
     const [newMessage, setNewMessage] = useState('');
@@ -34,23 +42,23 @@ export const ChatScreen = () => {
     const flatListRef = useRef<FlatList>(null);
 
     useEffect(() => {
-        if (userId && token) {
+        console.log('ChatScreen params:', { userId, targetUserId, otherUser: otherUser?.name });
+        if (targetUserId && token) {
             fetchMessages();
-            // Poll for new messages every 5 seconds
             const interval = setInterval(fetchMessages, 5000);
             return () => clearInterval(interval);
         } else {
             setLoading(false);
         }
-    }, [userId, token]);
+    }, [targetUserId, token]);
 
     const fetchMessages = async () => {
-        if (!token || !userId) {
+        if (!token || !targetUserId) {
             setLoading(false);
             return;
         }
         try {
-            const res = await api.get(`/messages/${userId}?token=${token}`);
+            const res = await api.get(`/messages/${targetUserId}?token=${token}`);
             setMessages(res.data || []);
         } catch (e) {
             console.error('Error fetching messages:', e);
