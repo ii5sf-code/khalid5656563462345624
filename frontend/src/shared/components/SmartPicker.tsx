@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Platform, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { theme } from '../../theme/theme';
-import { useLanguage } from '../../i18n/LanguageContext';
+import { theme } from '../theme/theme';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const { height } = Dimensions.get('window');
 
