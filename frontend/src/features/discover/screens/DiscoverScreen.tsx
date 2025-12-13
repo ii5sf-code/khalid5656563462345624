@@ -12,19 +12,16 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 120;
 
 export const DiscoverScreen = () => {
-    const { user, token } = useAuthStore();
-    const { profiles, loading, fetchRecommendations, swipe, seedUsers } = useDiscoverStore();
+    const { user } = useAuthStore();
+    const { recommendations, loading, fetchRecommendations, swipe, match, clearMatch } = useDiscoverStore();
     const [currentIndex, setCurrentIndex] = useState(0);
     const [showFilters, setShowFilters] = useState(false);
 
     const position = useRef(new Animated.ValueXY()).current;
 
     useEffect(() => {
-        if (token) {
-            seedUsers(token);
-            fetchRecommendations(token);
-        }
-    }, [token]);
+        fetchRecommendations();
+    }, []);
 
     const panResponder = useRef(
         PanResponder.create({
@@ -46,7 +43,7 @@ export const DiscoverScreen = () => {
 
     const swipeLeft = () => {
         Animated.timing(position, { toValue: { x: -SCREEN_WIDTH * 1.5, y: 0 }, duration: 300, useNativeDriver: false }).start(() => {
-            handleSwipe('dislike');
+            handleSwipe('pass');
         });
     };
 
@@ -56,21 +53,21 @@ export const DiscoverScreen = () => {
         });
     };
 
-    const handleSwipe = async (action: 'like' | 'dislike') => {
-        const profile = profiles[currentIndex];
-        if (profile && token) {
-            await swipe(token, action, profile.id);
+    const handleSwipe = async (action: 'like' | 'pass') => {
+        const profile = recommendations[currentIndex];
+        if (profile) {
+            await swipe(profile.id, action);
         }
         position.setValue({ x: 0, y: 0 });
         setCurrentIndex(prev => prev + 1);
     };
 
-    const currentProfile = profiles && profiles.length > currentIndex ? profiles[currentIndex] : null;
+    const currentProfile = recommendations && recommendations.length > currentIndex ? recommendations[currentIndex] : null;
     const cardRotate = position.x.interpolate({ inputRange: [-SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2], outputRange: ['-10deg', '0deg', '10deg'] });
     const likeOpacity = position.x.interpolate({ inputRange: [0, SWIPE_THRESHOLD], outputRange: [0, 1] });
     const nopeOpacity = position.x.interpolate({ inputRange: [-SWIPE_THRESHOLD, 0], outputRange: [1, 0] });
 
-    if (loading && profiles.length === 0) {
+    if (loading && recommendations.length === 0) {
         return (
             <SafeAreaView style={styles.container}>
                 <ActivityIndicator size="large" color={theme.colors.primary} />
