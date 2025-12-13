@@ -26,7 +26,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           const response = await authService.login(credentials);
           set({ isAuthenticated: true, user: response.user, loading: false });
       } catch (e: any) {
-          set({ loading: false, error: e.response?.data?.detail || 'Login failed' });
+          let msg = 'Login failed';
+          if (e.response?.data?.detail) {
+              const detail = e.response.data.detail;
+              if (Array.isArray(detail)) {
+                  msg = detail.map((err: any) => err.msg).join('\n');
+              } else {
+                  msg = detail;
+              }
+          }
+          set({ loading: false, error: msg });
           throw e;
       }
   },
@@ -37,8 +46,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           const response = await authService.register(data);
           set({ isAuthenticated: true, user: response.user, loading: false });
       } catch (e: any) {
-           set({ loading: false, error: e.response?.data?.detail || 'Registration failed' });
-           throw e;
+          let msg = 'Registration failed';
+          if (e.response?.data?.detail) {
+              const detail = e.response.data.detail;
+              if (Array.isArray(detail)) {
+                  msg = detail.map((err: any) => err.msg).join('\n');
+              } else {
+                  msg = detail;
+              }
+          }
+          set({ loading: false, error: msg });
+          throw e;
       }
   },
 
