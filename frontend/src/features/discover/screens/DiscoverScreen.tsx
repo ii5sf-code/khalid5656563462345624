@@ -441,7 +441,11 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20, paddingBottom: 25, paddingTop: 120 
     },
     profileInfo: { marginBottom: 20 },
+    nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     userName: { fontSize: 32, fontWeight: 'bold', color: '#fff' },
+    activeIndicator: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(76,217,100,0.3)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 15 },
+    activeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#4CD964' },
+    activeText: { color: '#4CD964', fontSize: 12, fontWeight: '600' },
     locationRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5 },
     locationText: { fontSize: 16, color: 'rgba(255,255,255,0.9)' },
     quickTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
