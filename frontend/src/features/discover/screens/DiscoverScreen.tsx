@@ -83,15 +83,21 @@ export const DiscoverScreen = () => {
         try {
             await axios.post(`${API_URL}/api/favorites/add?token=${token}`, { user_id: profile.id });
             setIsFavorite(true);
+            Alert.alert('تم ✨', 'تمت الإضافة للمفضلة');
         } catch (e) {
             console.log('Error adding to favorites', e);
+            Alert.alert('خطأ', 'فشل في الإضافة للمفضلة');
         }
     };
 
     const handleStartChat = () => {
         const profile = recommendations[currentIndex];
         if (profile) {
-            router.push(`/chat/${profile.id}`);
+            router.push({
+                pathname: `/chat/${profile.id}`,
+                params: { user: JSON.stringify(profile) }
+            });
+        }
         }
     };
 
