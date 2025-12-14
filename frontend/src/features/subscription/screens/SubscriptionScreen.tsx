@@ -1,22 +1,24 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView, Dimensions, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView, Dimensions, Alert, ActivityIndicator } from 'react-native';
 import { theme } from '../../../shared/theme/theme';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuthStore } from '../../auth/store/authStore';
 import { SubscriptionTier } from '../../../shared/types/user';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import { revenueCatService, ENTITLEMENTS } from '../../../shared/services/revenueCatService';
+import { PurchasesPackage } from 'react-native-purchases';
 
 const { width } = Dimensions.get('window');
 
 const PLANS = [
     {
-        id: SubscriptionTier.BASIC,
+        id: 'basic',
+        entitlement: null,
         name: 'الأساسية',
         nameEn: 'Basic (Free)',
         priceAED: 'مجاني',
         priceUSD: 'Free',
-        priceValue: 0,
         features: [
             { icon: '💬', text: '3 رسائل يومياً لكل محادثة', available: true },
             { icon: '🔒', text: 'الصور مشوشة', available: false },
@@ -27,12 +29,12 @@ const PLANS = [
         recommended: false
     },
     {
-        id: SubscriptionTier.BASIC_PLUS,
+        id: 'basic_plus',
+        entitlement: ENTITLEMENTS.BASIC_PLUS,
         name: 'بيسك بلس',
         nameEn: 'Basic Plus',
         priceAED: '٤ د.إ',
         priceUSD: '$0.99',
-        priceValue: 0.99,
         features: [
             { icon: '💬', text: 'رسائل غير محدودة', available: true },
             { icon: '🔒', text: 'الصور مشوشة', available: false },
@@ -43,12 +45,12 @@ const PLANS = [
         recommended: false
     },
     {
-        id: SubscriptionTier.VIP,
+        id: 'vip',
+        entitlement: ENTITLEMENTS.VIP,
         name: 'VIP',
         nameEn: 'VIP',
         priceAED: '١٠ د.إ',
         priceUSD: '$2.49',
-        priceValue: 2.49,
         features: [
             { icon: '💬', text: 'رسائل غير محدودة', available: true },
             { icon: '🖼️', text: 'فتح الصور (بدون تشويش)', available: true },
@@ -60,12 +62,12 @@ const PLANS = [
         recommended: true
     },
     {
-        id: SubscriptionTier.SUPER_VIP,
+        id: 'super_vip',
+        entitlement: ENTITLEMENTS.SUPER_VIP,
         name: 'سوبر VIP',
         nameEn: 'Super VIP',
         priceAED: '٢٠ د.إ',
         priceUSD: '$4.99',
-        priceValue: 4.99,
         features: [
             { icon: '💬', text: 'رسائل غير محدودة', available: true },
             { icon: '🖼️', text: 'فتح الصور (بدون تشويش)', available: true },
@@ -82,20 +84,89 @@ const PLANS = [
 const BAN_SKIP_PRICE = { aed: '٤٥ د.إ', usd: '$9.99' };
 
 export const SubscriptionScreen = () => {
-    const user = useAuthStore(state => state.user);
-    const [selectedPlan, setSelectedPlan] = useState(user?.subscription_tier || SubscriptionTier.VIP);
+    const { user, token } = useAuthStore();
+    const [selectedPlan, setSelectedPlan] = useState('vip');
     const [showUSD, setShowUSD] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [packages, setPackages] = useState<PurchasesPackage[]>([]);
+    const [currentTier, setCurrentTier] = useState<string>('Basic');
 
-    const handleUpgrade = (tier: SubscriptionTier) => {
-        const plan = PLANS.find(p => p.id === tier);
-        Alert.alert(
-            'ترقية الاشتراك',
-            `هل تريد الترقية إلى ${plan?.name}؟\nالسعر: ${showUSD ? plan?.priceUSD : plan?.priceAED}/شهر`,
-            [
-                { text: 'إلغاء', style: 'cancel' },
-                { text: 'متابعة', onPress: () => alert('سيتم إضافة بوابة الدفع قريباً') }
-            ]
-        );
+    // Initialize RevenueCat and load offerings
+    useEffect(() => {
+        initializePayments();
+    }, []);
+
+    const initializePayments = async () => {
+        try {
+            // Initialize RevenueCat with user ID
+            if (user?.id) {
+                await revenueCatService.initialize(user.id);
+            }
+
+            // Get available packages
+            const offering = await revenueCatService.getOfferings();
+            if (offering?.availablePackages) {
+                setPackages(offering.availablePackages);
+            }
+
+            // Get current subscription status
+            const status = await revenueCatService.getSubscriptionStatus();
+            setCurrentTier(status.tier);
+        } catch (error) {
+            console.error('Error initializing payments:', error);
+        }
+    };
+
+    const handlePurchase = async (planId: string) => {
+        if (planId === 'basic') return; // Free plan
+
+        setLoading(true);
+
+        try {
+            // Find the matching package
+            const pkg = packages.find(p => 
+                p.identifier.toLowerCase().includes(planId.toLowerCase())
+            );
+
+            if (!pkg) {
+                // If no package found, show coming soon message
+                Alert.alert(
+                    '🔜 قريباً',
+                    'سيتم تفعيل الدفع عند نشر التطبيق على المتجر',
+                    [{ text: 'حسناً' }]
+                );
+                setLoading(false);
+                return;
+            }
+
+            const result = await revenueCatService.purchasePackage(pkg);
+
+            if (result.success) {
+                Alert.alert('✅ تم!', 'تم الاشتراك بنجاح');
+                const status = await revenueCatService.getSubscriptionStatus();
+                setCurrentTier(status.tier);
+            } else if (result.error !== 'cancelled') {
+                Alert.alert('خطأ', 'فشل في إتمام الشراء. حاول مرة أخرى.');
+            }
+        } catch (error) {
+            console.error('Purchase error:', error);
+            Alert.alert('خطأ', 'حدث خطأ أثناء الشراء');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleRestore = async () => {
+        setLoading(true);
+        try {
+            await revenueCatService.restorePurchases();
+            const status = await revenueCatService.getSubscriptionStatus();
+            setCurrentTier(status.tier);
+        } catch (error) {
+            console.error('Restore error:', error);
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleBanSkip = () => {
@@ -104,7 +175,7 @@ export const SubscriptionScreen = () => {
             `هل تريد شراء تخطي الحظر الفوري؟\nالسعر: ${showUSD ? BAN_SKIP_PRICE.usd : BAN_SKIP_PRICE.aed}`,
             [
                 { text: 'إلغاء', style: 'cancel' },
-                { text: 'شراء', onPress: () => alert('سيتم إضافة بوابة الدفع قريباً') }
+                { text: 'شراء', onPress: () => handlePurchase('ban_skip') }
             ]
         );
     };
@@ -174,7 +245,7 @@ export const SubscriptionScreen = () => {
                 {/* Plans Grid */}
                 <View style={styles.plansGrid}>
                     {PLANS.map((plan) => {
-                        const isCurrent = user?.subscription_tier === plan.id && !user?.is_trial;
+                        const isCurrent = currentTier.toLowerCase().replace('_', '') === plan.id.replace('_', '');
                         const isSelected = selectedPlan === plan.id;
 
                         return (
@@ -203,7 +274,7 @@ export const SubscriptionScreen = () => {
                                         <Text style={styles.price}>
                                             {showUSD ? plan.priceUSD : plan.priceAED}
                                         </Text>
-                                        {plan.priceValue > 0 && (
+                                        {plan.id !== 'basic' && (
                                             <Text style={styles.period}>/شهر</Text>
                                         )}
                                     </View>
@@ -245,10 +316,11 @@ export const SubscriptionScreen = () => {
                 </View>
 
                 {/* Upgrade Button */}
-                {selectedPlan !== user?.subscription_tier && (
+                {selectedPlan !== 'basic' && currentTier.toLowerCase().replace('_', '') !== selectedPlan.replace('_', '') && (
                     <TouchableOpacity 
                         style={styles.upgradeBtn} 
-                        onPress={() => handleUpgrade(selectedPlan)}
+                        onPress={() => handlePurchase(selectedPlan)}
+                        disabled={loading}
                     >
                         <LinearGradient 
                             colors={selectedPlanData?.gradient || [theme.colors.primary, '#00695C']} 
@@ -256,13 +328,24 @@ export const SubscriptionScreen = () => {
                             start={{ x: 0, y: 0 }}
                             end={{ x: 1, y: 0 }}
                         >
-                            <Text style={styles.upgradeText}>
-                                ترقية إلى {selectedPlanData?.name}
-                            </Text>
-                            <Ionicons name="arrow-forward" size={20} color="#fff" />
+                            {loading ? (
+                                <ActivityIndicator color="#fff" />
+                            ) : (
+                                <>
+                                    <Text style={styles.upgradeText}>
+                                        اشترك في {selectedPlanData?.name}
+                                    </Text>
+                                    <Ionicons name="arrow-forward" size={20} color="#fff" />
+                                </>
+                            )}
                         </LinearGradient>
                     </TouchableOpacity>
                 )}
+
+                {/* Restore Purchases */}
+                <TouchableOpacity style={styles.restoreBtn} onPress={handleRestore} disabled={loading}>
+                    <Text style={styles.restoreText}>استعادة المشتريات</Text>
+                </TouchableOpacity>
 
                 {/* Ban Skip Option */}
                 <View style={styles.banSkipSection}>
@@ -277,19 +360,25 @@ export const SubscriptionScreen = () => {
                     </TouchableOpacity>
                 </View>
 
-                {/* Priority System Info */}
-                <View style={styles.priorityInfo}>
-                    <Text style={styles.priorityTitle}>⭐ نظام الأولوية</Text>
-                    <Text style={styles.priorityText}>
-                        • VIP: أولوية عالية في الظهور + شارة موثق{'\n'}
-                        • Super VIP: أعلى أولوية + جميع المميزات
-                    </Text>
+                {/* Payment Methods */}
+                <View style={styles.paymentMethods}>
+                    <Text style={styles.paymentTitle}>🔒 طرق الدفع الآمنة</Text>
+                    <View style={styles.paymentIcons}>
+                        <View style={styles.paymentIcon}>
+                            <Ionicons name="logo-apple" size={30} color="#000" />
+                            <Text style={styles.paymentIconText}>Apple Pay</Text>
+                        </View>
+                        <View style={styles.paymentIcon}>
+                            <Ionicons name="logo-google" size={30} color="#4285F4" />
+                            <Text style={styles.paymentIconText}>Google Pay</Text>
+                        </View>
+                    </View>
                 </View>
 
                 {/* Terms */}
                 <Text style={styles.terms}>
                     بالاشتراك، أنت توافق على الشروط والأحكام.{'\n'}
-                    يتجدد الاشتراك تلقائياً. يمكنك الإلغاء في أي وقت.
+                    يتجدد الاشتراك تلقائياً. يمكنك الإلغاء في أي وقت من إعدادات المتجر.
                 </Text>
 
             </ScrollView>
@@ -378,6 +467,10 @@ const styles = StyleSheet.create({
     },
     upgradeText: { color: '#fff', fontWeight: 'bold', fontSize: 18 },
     
+    // Restore Button
+    restoreBtn: { alignSelf: 'center', marginTop: 15, padding: 10 },
+    restoreText: { color: theme.colors.primary, fontSize: 14 },
+    
     // Ban Skip Section
     banSkipSection: { 
         backgroundColor: '#FFF3E0', padding: 16, borderRadius: 12, 
@@ -391,13 +484,15 @@ const styles = StyleSheet.create({
     },
     banSkipBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
     
-    // Priority Info
-    priorityInfo: { 
-        backgroundColor: '#E3F2FD', padding: 16, borderRadius: 12, 
-        marginTop: 20 
+    // Payment Methods
+    paymentMethods: {
+        backgroundColor: '#fff', padding: 16, borderRadius: 12,
+        marginTop: 20, alignItems: 'center'
     },
-    priorityTitle: { fontWeight: 'bold', fontSize: 16, color: '#1565C0', marginBottom: 8 },
-    priorityText: { color: '#1976D2', fontSize: 13, lineHeight: 22 },
+    paymentTitle: { fontWeight: 'bold', fontSize: 14, color: '#333', marginBottom: 12 },
+    paymentIcons: { flexDirection: 'row', gap: 30 },
+    paymentIcon: { alignItems: 'center' },
+    paymentIconText: { fontSize: 12, color: '#666', marginTop: 4 },
     
     terms: { 
         textAlign: 'center', color: theme.colors.textSecondary, 
