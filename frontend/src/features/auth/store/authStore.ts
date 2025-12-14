@@ -1,15 +1,26 @@
 import { create } from 'zustand';
 import { User } from '../../../shared/types/user';
 import { authService } from '../../../shared/services/authService';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
+
+// Helper to get token
+const getStoredToken = async (): Promise<string | null> => {
+    if (Platform.OS !== 'web') {
+        return await SecureStore.getItemAsync('token');
+    }
+    return localStorage.getItem('token');
+};
 
 interface AuthState {
   isAuthenticated: boolean;
   user: User | null;
+  token: string | null;
   loading: boolean;
   error: string | null;
   login: (credentials: any) => Promise<void>;
   register: (data: any) => Promise<void>;
-  updateProfile: (data: Partial<User>) => Promise<void>; // Added this
+  updateProfile: (data: Partial<User>) => Promise<void>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
 }
@@ -17,6 +28,7 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthenticated: false,
   user: null,
+  token: null,
   loading: false,
   error: null,
 
@@ -24,7 +36,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ loading: true, error: null });
       try {
           const response = await authService.login(credentials);
-          set({ isAuthenticated: true, user: response.user, loading: false });
+          const storedToken = await getStoredToken();
+          set({ 
+              isAuthenticated: true, 
+              user: response.user, 
+              token: storedToken,
+              loading: false 
+          });
       } catch (e: any) {
           let msg = 'Login failed';
           if (e.response?.data?.detail) {
@@ -44,7 +62,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ loading: true, error: null });
       try {
           const response = await authService.register(data);
-          set({ isAuthenticated: true, user: response.user, loading: false });
+          const storedToken = await getStoredToken();
+          set({ 
+              isAuthenticated: true, 
+              user: response.user,
+              token: storedToken,
+              loading: false 
+          });
       } catch (e: any) {
           let msg = 'Registration failed';
           if (e.response?.data?.detail) {
@@ -73,15 +97,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: async () => {
       await authService.removeToken();
-      set({ isAuthenticated: false, user: null });
+      set({ isAuthenticated: false, user: null, token: null });
   },
   
   checkAuth: async () => {
        try {
+           const storedToken = await getStoredToken();
+           if (!storedToken) {
+               set({ isAuthenticated: false, user: null, token: null });
+               return;
+           }
            const user = await authService.me();
-           set({ isAuthenticated: true, user });
+           set({ isAuthenticated: true, user, token: storedToken });
        } catch (e) {
-           set({ isAuthenticated: false, user: null });
+           set({ isAuthenticated: false, user: null, token: null });
        }
   }
 }));
