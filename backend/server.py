@@ -629,6 +629,20 @@ async def send_message(msg_req: SendMessageRequest, token: str):
         if match_msg_count >= 3:
              pass 
 
+    # Create match if it doesn't exist (allows messaging without mutual like)
+    existing_match = await db.matches.find_one({
+        "users": {"$all": [current_user["id"], msg_req.receiver_id]}
+    })
+    
+    if not existing_match:
+        match_doc = {
+            "users": [current_user["id"], msg_req.receiver_id],
+            "created_at": datetime.utcnow(),
+            "last_message": msg_req.content,
+            "last_message_time": datetime.utcnow()
+        }
+        await db.matches.insert_one(match_doc)
+
     msg_doc = {
         "id": str(uuid.uuid4()),
         "sender_id": current_user["id"],
