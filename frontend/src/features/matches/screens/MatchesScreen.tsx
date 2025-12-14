@@ -1,68 +1,96 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, Image, SafeAreaView, ActivityIndicator } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, Image, SafeAreaView, ActivityIndicator, RefreshControl, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '../../../shared/theme/theme';
 import { useAuthStore } from '../../auth/store/authStore';
 import { api } from '../../../shared/services/api';
 import { router } from 'expo-router';
-import { COUNTRIES, SubscriptionTier } from '../../../shared/types/user';
+import { COUNTRIES } from '../../../shared/types/user';
+import { useFocusEffect } from '@react-navigation/native';
+import * as SecureStore from 'expo-secure-store';
 
-type TabType = 'matches' | 'liked' | 'likesMe';
+type TabType = 'liked' | 'likesMe' | 'favorites';
 
 export const MatchesScreen = () => {
-    const { user, token } = useAuthStore();
+    const { user, token, checkAuth } = useAuthStore();
     const [activeTab, setActiveTab] = useState<TabType>('liked');
-    const [matches, setMatches] = useState<any[]>([]);
     const [liked, setLiked] = useState<any[]>([]);
     const [likesMe, setLikesMe] = useState<any[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [initialLoad, setInitialLoad] = useState(true);
+    const [favorites, setFavorites] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+    const [localToken, setLocalToken] = useState<string | null>(null);
 
-    const isPremium = true; // مؤقتاً للاختبار
-
+    // Get token from storage directly
     useEffect(() => {
-        if (token) {
-            fetchData();
-        } else {
-            setInitialLoad(false);
-        }
-    }, [activeTab, token]);
+        const getToken = async () => {
+            let storedToken = null;
+            if (Platform.OS !== 'web') {
+                storedToken = await SecureStore.getItemAsync('token');
+            } else {
+                storedToken = localStorage.getItem('token');
+            }
+            console.log('MatchesScreen - stored token:', storedToken ? 'exists' : 'missing');
+            setLocalToken(storedToken);
+            if (storedToken) {
+                fetchAllData(storedToken);
+            } else {
+                setLoading(false);
+            }
+        };
+        getToken();
+    }, []);
 
-    const fetchData = async () => {
-        console.log('fetchData called - activeTab:', activeTab, 'token:', token ? 'exists' : 'missing');
-        if (!token) {
-            console.log('No token, setting initialLoad to false');
-            setInitialLoad(false);
-            return;
-        }
+    // Fetch on focus
+    useFocusEffect(
+        useCallback(() => {
+            const getTokenAndFetch = async () => {
+                let storedToken = null;
+                if (Platform.OS !== 'web') {
+                    storedToken = await SecureStore.getItemAsync('token');
+                } else {
+                    storedToken = localStorage.getItem('token');
+                }
+                if (storedToken) {
+                    setLocalToken(storedToken);
+                    fetchAllData(storedToken);
+                }
+            };
+            getTokenAndFetch();
+        }, [])
+    );
+
+    const fetchAllData = async (tkn: string) => {
         setLoading(true);
         try {
-            if (activeTab === 'matches') {
-                console.log('Fetching matches...');
-                const res = await api.get(`/matches?token=${token}`);
-                console.log('Matches response:', res.data);
-                setMatches(res.data || []);
-            } else if (activeTab === 'liked') {
-                console.log('Fetching liked users...');
-                const res = await api.get(`/likes/sent?token=${token}`);
-                console.log('Liked response:', res.data);
-                const users = res.data?.users || [];
-                console.log('Setting liked users:', users.length);
-                setLiked(users);
-            } else if (activeTab === 'likesMe') {
-                console.log('Fetching users who liked me...');
-                const res = await api.get(`/likes/received?token=${token}`);
-                console.log('Likes me response:', res.data);
-                const users = res.data?.users || [];
-                console.log('Setting likesMe users:', users.length);
-                setLikesMe(users);
-            }
+            // Fetch all three at once
+            const [likedRes, likesMeRes, favoritesRes] = await Promise.all([
+                api.get(`/likes/sent?token=${tkn}`),
+                api.get(`/likes/received?token=${tkn}`),
+                api.get(`/favorites?token=${tkn}`)
+            ]);
+            
+            console.log('Liked:', likedRes.data?.users?.length || 0);
+            console.log('Likes Me:', likesMeRes.data?.users?.length || 0);
+            console.log('Favorites:', favoritesRes.data?.users?.length || 0);
+            
+            setLiked(likedRes.data?.users || []);
+            setLikesMe(likesMeRes.data?.users || []);
+            setFavorites(favoritesRes.data?.users || []);
         } catch (e: any) {
-            console.log('Error fetching data:', e?.response?.data || e?.message || e);
+            console.error('Error fetching data:', e?.response?.data || e?.message);
         } finally {
-            console.log('fetchData complete, setting loading to false');
             setLoading(false);
-            setInitialLoad(false);
+            setRefreshing(false);
+        }
+    };
+
+    const onRefresh = () => {
+        setRefreshing(true);
+        if (localToken) {
+            fetchAllData(localToken);
+        } else {
+            setRefreshing(false);
         }
     };
 
@@ -71,6 +99,15 @@ export const MatchesScreen = () => {
             pathname: '/profile-view',
             params: { user: JSON.stringify(profile) }
         });
+    };
+
+    const getCurrentData = () => {
+        switch(activeTab) {
+            case 'liked': return liked;
+            case 'likesMe': return likesMe;
+            case 'favorites': return favorites;
+            default: return [];
+        }
     };
 
     const renderUserCard = ({ item }: { item: any }) => {
@@ -82,134 +119,106 @@ export const MatchesScreen = () => {
                     source={{ uri: item.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(item.name)}&size=200&background=random` }}
                     style={styles.userImage}
                 />
-                <View style={styles.userInfo}>
+                <View style={styles.userOverlay}>
                     <Text style={styles.userName}>{item.name}, {item.age}</Text>
-                    <Text style={styles.userLocation}>{flag} {item.city}, {item.country}</Text>
-                    {item.religion && (
-                        <Text style={styles.userDetail}>🕌 {item.religion}</Text>
-                    )}
+                    <Text style={styles.userLocation}>{flag} {item.city}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={20} color={theme.colors.textSecondary} />
+                {activeTab === 'favorites' && (
+                    <View style={styles.favoriteIcon}>
+                        <Ionicons name="star" size={20} color="#FFD700" />
+                    </View>
+                )}
             </TouchableOpacity>
         );
     };
 
-    const renderBlurredCard = ({ item, index }: { item: any; index: number }) => (
-        <View style={styles.blurredCard}>
-            <View style={styles.blurredImage}>
-                <Ionicons name="person" size={40} color="#ccc" />
-            </View>
-            <View style={styles.blurredInfo}>
-                <View style={styles.blurredText} />
-                <View style={[styles.blurredText, { width: '60%' }]} />
-            </View>
-            {index === 0 && (
-                <View style={styles.unlockOverlay}>
-                    <Ionicons name="lock-closed" size={24} color="#fff" />
-                    <Text style={styles.unlockText}>Upgrade to see</Text>
-                </View>
-            )}
-        </View>
-    );
-
-    const renderPremiumLock = () => (
-        <View style={styles.premiumLock}>
-            <Ionicons name="lock-closed" size={60} color={theme.colors.primary} />
-            <Text style={styles.premiumTitle}>Premium Feature</Text>
-            <Text style={styles.premiumText}>
-                {activeTab === 'liked' 
-                    ? 'See who you liked and manage your likes'
-                    : 'See who liked you and match instantly'}
-            </Text>
-            <TouchableOpacity style={styles.upgradeButton} onPress={() => router.push('/subscription')}>
-                <Text style={styles.upgradeButtonText}>Upgrade Now</Text>
-            </TouchableOpacity>
-        </View>
-    );
-
-    const getData = () => {
-        if (activeTab === 'matches') return matches;
-        if (activeTab === 'liked') return isPremium ? liked : [1, 2, 3]; // Fake data for blur
-        if (activeTab === 'likesMe') return isPremium ? likesMe : [1, 2, 3];
-        return [];
+    const getEmptyMessage = () => {
+        switch(activeTab) {
+            case 'liked': return { title: 'لم تُعجب بأحد بعد', subtitle: 'ابدأ باستكشاف الملفات الشخصية' };
+            case 'likesMe': return { title: 'لم يُعجب بك أحد بعد', subtitle: 'أكمل ملفك الشخصي لزيادة فرصك' };
+            case 'favorites': return { title: 'لا يوجد مفضلين', subtitle: 'أضف أشخاص للمفضلة من ملفهم الشخصي' };
+            default: return { title: '', subtitle: '' };
+        }
     };
+
+    if (loading) {
+        return (
+            <SafeAreaView style={styles.container}>
+                <View style={styles.header}>
+                    <Text style={styles.headerTitle}>الإعجابات ❤️</Text>
+                </View>
+                <View style={styles.centerContainer}>
+                    <ActivityIndicator size="large" color={theme.colors.primary} />
+                </View>
+            </SafeAreaView>
+        );
+    }
+
+    const data = getCurrentData();
+    const emptyMsg = getEmptyMessage();
 
     return (
         <SafeAreaView style={styles.container}>
-            {/* Header */}
             <View style={styles.header}>
-                <Text style={styles.headerTitle}>Matches</Text>
+                <Text style={styles.headerTitle}>الإعجابات ❤️</Text>
             </View>
 
             {/* Tabs */}
-            <View style={styles.tabsContainer}>
-                <TouchableOpacity 
-                    style={[styles.tab, activeTab === 'matches' && styles.activeTab]}
-                    onPress={() => setActiveTab('matches')}
-                >
-                    <Text style={[styles.tabText, activeTab === 'matches' && styles.activeTabText]}>
-                        Matches ({matches.length})
-                    </Text>
-                </TouchableOpacity>
-                
+            <View style={styles.tabContainer}>
                 <TouchableOpacity 
                     style={[styles.tab, activeTab === 'liked' && styles.activeTab]}
                     onPress={() => setActiveTab('liked')}
                 >
-                    <View style={styles.tabContent}>
-                        <Text style={[styles.tabText, activeTab === 'liked' && styles.activeTabText]}>
-                            I Liked
-                        </Text>
-                        {!isPremium && <Ionicons name="lock-closed" size={14} color={theme.colors.textSecondary} style={{marginLeft: 4}} />}
-                    </View>
+                    <Text style={[styles.tabText, activeTab === 'liked' && styles.activeTabText]}>
+                        أعجبتني ({liked.length})
+                    </Text>
                 </TouchableOpacity>
                 
                 <TouchableOpacity 
                     style={[styles.tab, activeTab === 'likesMe' && styles.activeTab]}
                     onPress={() => setActiveTab('likesMe')}
                 >
-                    <View style={styles.tabContent}>
-                        <Text style={[styles.tabText, activeTab === 'likesMe' && styles.activeTabText]}>
-                            Likes Me
-                        </Text>
-                        {!isPremium && <Ionicons name="lock-closed" size={14} color={theme.colors.textSecondary} style={{marginLeft: 4}} />}
-                    </View>
+                    <Text style={[styles.tabText, activeTab === 'likesMe' && styles.activeTabText]}>
+                        أعجبتهم ({likesMe.length})
+                    </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity 
+                    style={[styles.tab, activeTab === 'favorites' && styles.activeTab]}
+                    onPress={() => setActiveTab('favorites')}
+                >
+                    <Text style={[styles.tabText, activeTab === 'favorites' && styles.activeTabText]}>
+                        ⭐ المفضلة ({favorites.length})
+                    </Text>
                 </TouchableOpacity>
             </View>
 
             {/* Content */}
-            {loading ? (
-                <View style={styles.centerContainer}>
-                    <ActivityIndicator size="large" color={theme.colors.primary} />
-                </View>
-            ) : getData().length === 0 ? (
+            {data.length === 0 ? (
                 <View style={styles.emptyContainer}>
                     <Ionicons 
-                        name={activeTab === 'matches' ? 'heart-outline' : activeTab === 'liked' ? 'heart' : 'heart-half'}
-                        size={60} 
+                        name={activeTab === 'favorites' ? 'star-outline' : 'heart-outline'} 
+                        size={80} 
                         color={theme.colors.textLight} 
                     />
-                    <Text style={styles.emptyTitle}>
-                        {activeTab === 'matches' ? 'No matches yet' : activeTab === 'liked' ? 'No likes sent' : 'No likes received'}
-                    </Text>
-                    <Text style={styles.emptyText}>Start swiping to find your match!</Text>
-                </View>
-            ) : !isPremium && activeTab !== 'matches' ? (
-                <View>
-                    <FlatList
-                        data={[1, 2, 3]}
-                        renderItem={renderBlurredCard}
-                        keyExtractor={(_, i) => i.toString()}
-                        contentContainerStyle={styles.listContent}
-                    />
-                    {renderPremiumLock()}
+                    <Text style={styles.emptyTitle}>{emptyMsg.title}</Text>
+                    <Text style={styles.emptyText}>{emptyMsg.subtitle}</Text>
+                    <TouchableOpacity style={styles.discoverButton} onPress={() => router.push('/discover')}>
+                        <Text style={styles.discoverButtonText}>ابدأ الاكتشاف</Text>
+                    </TouchableOpacity>
                 </View>
             ) : (
                 <FlatList
-                    data={getData()}
+                    data={data}
                     renderItem={renderUserCard}
-                    keyExtractor={(item) => item.id || item.toString()}
-                    contentContainerStyle={styles.listContent}
+                    keyExtractor={(item) => item.id}
+                    numColumns={2}
+                    contentContainerStyle={styles.grid}
+                    columnWrapperStyle={styles.row}
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={
+                        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />
+                    }
                 />
             )}
         </SafeAreaView>
@@ -222,18 +231,21 @@ const styles = StyleSheet.create({
         backgroundColor: '#f5f5f5',
     },
     header: {
+        padding: 20,
+        paddingBottom: 10,
         backgroundColor: '#fff',
-        paddingVertical: 15,
-        paddingHorizontal: 20,
-        borderBottomWidth: 1,
-        borderBottomColor: '#eee',
     },
     headerTitle: {
-        fontSize: 24,
+        fontSize: 28,
         fontWeight: 'bold',
         color: theme.colors.text,
     },
-    tabsContainer: {
+    centerContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    tabContainer: {
         flexDirection: 'row',
         backgroundColor: '#fff',
         paddingHorizontal: 10,
@@ -246,141 +258,69 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         alignItems: 'center',
         borderRadius: 20,
-        marginHorizontal: 5,
+        marginHorizontal: 4,
     },
     activeTab: {
         backgroundColor: theme.colors.primaryLight,
     },
-    tabContent: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
     tabText: {
-        fontSize: 14,
-        fontWeight: '600',
+        fontSize: 13,
         color: theme.colors.textSecondary,
+        fontWeight: '500',
     },
     activeTabText: {
         color: theme.colors.primary,
+        fontWeight: '600',
     },
-    centerContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
+    grid: {
+        padding: 10,
     },
-    listContent: {
-        padding: 15,
+    row: {
+        justifyContent: 'space-between',
     },
     userCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#fff',
+        width: '48%',
+        aspectRatio: 0.8,
         borderRadius: 16,
-        padding: 12,
+        overflow: 'hidden',
         marginBottom: 12,
+        backgroundColor: '#fff',
+        elevation: 3,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
+        shadowOpacity: 0.1,
         shadowRadius: 8,
-        elevation: 2,
     },
     userImage: {
-        width: 70,
-        height: 70,
-        borderRadius: 35,
-        marginRight: 12,
+        width: '100%',
+        height: '100%',
+        resizeMode: 'cover',
     },
-    userInfo: {
-        flex: 1,
-    },
-    userName: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: theme.colors.text,
-    },
-    userLocation: {
-        fontSize: 14,
-        color: theme.colors.textSecondary,
-        marginTop: 2,
-    },
-    userDetail: {
-        fontSize: 13,
-        color: theme.colors.textSecondary,
-        marginTop: 4,
-    },
-    blurredCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#fff',
-        borderRadius: 16,
-        padding: 12,
-        marginBottom: 12,
-        opacity: 0.5,
-    },
-    blurredImage: {
-        width: 70,
-        height: 70,
-        borderRadius: 35,
-        backgroundColor: '#eee',
-        marginRight: 12,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    blurredInfo: {
-        flex: 1,
-    },
-    blurredText: {
-        height: 14,
-        backgroundColor: '#eee',
-        borderRadius: 7,
-        marginBottom: 8,
-        width: '80%',
-    },
-    unlockOverlay: {
+    userOverlay: {
         position: 'absolute',
-        top: 0,
+        bottom: 0,
         left: 0,
         right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(0,0,0,0.7)',
-        borderRadius: 16,
-        justifyContent: 'center',
-        alignItems: 'center',
+        padding: 12,
+        backgroundColor: 'rgba(0,0,0,0.5)',
     },
-    unlockText: {
-        color: '#fff',
-        fontWeight: '600',
-        marginTop: 8,
-    },
-    premiumLock: {
-        alignItems: 'center',
-        padding: 30,
-        marginTop: -50,
-    },
-    premiumTitle: {
-        fontSize: 22,
-        fontWeight: 'bold',
-        color: theme.colors.text,
-        marginTop: 15,
-    },
-    premiumText: {
-        fontSize: 15,
-        color: theme.colors.textSecondary,
-        textAlign: 'center',
-        marginTop: 10,
-        lineHeight: 22,
-    },
-    upgradeButton: {
-        backgroundColor: theme.colors.primary,
-        paddingHorizontal: 40,
-        paddingVertical: 15,
-        borderRadius: 30,
-        marginTop: 25,
-    },
-    upgradeButtonText: {
-        color: '#fff',
+    userName: {
         fontSize: 16,
         fontWeight: 'bold',
+        color: '#fff',
+    },
+    userLocation: {
+        fontSize: 13,
+        color: 'rgba(255,255,255,0.9)',
+        marginTop: 2,
+    },
+    favoriteIcon: {
+        position: 'absolute',
+        top: 10,
+        right: 10,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        borderRadius: 15,
+        padding: 5,
     },
     emptyContainer: {
         flex: 1,
@@ -389,15 +329,29 @@ const styles = StyleSheet.create({
         padding: 40,
     },
     emptyTitle: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: 'bold',
         color: theme.colors.text,
         marginTop: 20,
+        textAlign: 'center',
     },
     emptyText: {
         fontSize: 15,
         color: theme.colors.textSecondary,
-        marginTop: 10,
         textAlign: 'center',
+        marginTop: 10,
+        lineHeight: 22,
+    },
+    discoverButton: {
+        backgroundColor: theme.colors.primary,
+        paddingHorizontal: 30,
+        paddingVertical: 14,
+        borderRadius: 25,
+        marginTop: 30,
+    },
+    discoverButtonText: {
+        color: '#fff',
+        fontSize: 16,
+        fontWeight: '600',
     },
 });
