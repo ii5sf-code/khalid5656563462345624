@@ -1139,6 +1139,34 @@ async def get_moderation_status(user_id: str, token: str):
         "banExpiry": user.get("ban_expiry").isoformat() if user.get("ban_expiry") else None
     }
 
+# ==================== SUBSCRIPTION SYNC ====================
+
+class SubscriptionSyncRequest(BaseModel):
+    user_id: str
+    tier: str
+    is_active: bool
+    expiration_date: Optional[str] = None
+    is_trial: bool = False
+
+@api_router.post("/subscription/sync")
+async def sync_subscription(req: SubscriptionSyncRequest, token: str = None):
+    """Sync subscription status from RevenueCat"""
+    # Update user subscription in database
+    update_data = {
+        "subscription_tier": req.tier,
+        "is_trial": req.is_trial,
+    }
+    
+    if req.expiration_date:
+        update_data["subscription_expiry"] = datetime.fromisoformat(req.expiration_date.replace('Z', '+00:00'))
+    
+    await db.users.update_one(
+        {"id": req.user_id},
+        {"$set": update_data}
+    )
+    
+    return {"message": "Subscription synced", "success": True}
+
 # ==================== ANALYTICS ====================
 
 class AnalyticsEventsRequest(BaseModel):
