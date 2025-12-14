@@ -163,6 +163,8 @@ export const RegisterScreen = () => {
       } else if (step === RegisterStep.MARITAL) {
           setStep(RegisterStep.WORK);
       } else if (step === RegisterStep.WORK) {
+          setStep(RegisterStep.LIFESTYLE);
+      } else if (step === RegisterStep.LIFESTYLE) {
           setStep(RegisterStep.PERSONALITY);
       } else if (step === RegisterStep.PERSONALITY) {
           setStep(RegisterStep.INTERESTS);
