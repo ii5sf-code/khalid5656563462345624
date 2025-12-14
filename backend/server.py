@@ -374,7 +374,21 @@ async def seed_users():
             "created_at": datetime.utcnow()
         }
         await db.users.insert_one(user_dict)
-    return {"message": "Seeded 10 users"}
+        created_users.append(user_dict)
+    
+    # Create some likes between seeded users to simulate activity
+    # Make first 3 users like each other
+    for i in range(min(3, len(created_users))):
+        for j in range(min(3, len(created_users))):
+            if i != j:
+                await db.swipes.insert_one({
+                    "user_id": created_users[i]["id"],
+                    "target_id": created_users[j]["id"],
+                    "action": "like",
+                    "created_at": datetime.utcnow()
+                })
+    
+    return {"message": "Seeded 10 users with likes"}
 
 @api_router.get("/discover/recommendations", response_model=List[UserResponse])
 async def get_recommendations(
