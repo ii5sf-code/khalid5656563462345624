@@ -49,17 +49,17 @@ export default function TabLayout() {
         }}
       />
 
-      {/* 3. Voice Match (Center) */}
+      {/* 3. Favorites (Center - Special button) */}
       <Tabs.Screen
-        name="voice"
+        name="favorites"
         options={{
-          title: t('tab_voice'),
+          title: 'المفضلة',
           tabBarIcon: ({ focused }) => (
-            <View style={[styles.voiceButton, focused && styles.voiceButtonActive]}>
-                <Ionicons name="mic" size={24} color="#fff" />
+            <View style={[styles.favButton, focused && styles.favButtonActive]}>
+                <Ionicons name="star" size={24} color="#fff" />
             </View>
           ),
-          tabBarLabelStyle: { display: 'none' }, // Hide label for center button
+          tabBarLabelStyle: { display: 'none' },
         }}
       />
 
@@ -94,6 +94,7 @@ export default function TabLayout() {
       />
       
       {/* Hidden Screens */}
+      <Tabs.Screen name="voice" options={{ href: null }} />
       <Tabs.Screen name="jamaa" options={{ href: null }} />
       <Tabs.Screen name="activity" options={{ href: null }} />
       <Tabs.Screen name="marriage" options={{ href: null }} />
@@ -119,15 +120,15 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginTop: 2,
   },
-  voiceButton: {
+  favButton: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: theme.colors.primary,
+    backgroundColor: '#FFD700',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: Platform.OS === 'ios' ? 30 : 40,
-    shadowColor: theme.colors.primary,
+    shadowColor: '#FFD700',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -135,8 +136,8 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: '#fff',
   },
-  voiceButtonActive: {
-    backgroundColor: '#D91E48', // Darker shade
+  favButtonActive: {
+    backgroundColor: '#FFC000',
     transform: [{ scale: 1.05 }],
   }
 });
