@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, SafeAreaView, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../../shared/services/api';
@@ -6,19 +6,36 @@ import { theme } from '../../../shared/theme/theme';
 import { router } from 'expo-router';
 import { useAuthStore } from '../../auth/store/authStore';
 import { COUNTRIES } from '../../../shared/types/user';
+import { useFocusEffect } from '@react-navigation/native';
 
 export const ChatListScreen = ({ type }: { type: 'matches' | 'chats' }) => {
-    const { token } = useAuthStore();
+    const { token, checkAuth } = useAuthStore();
     const [matches, setMatches] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        if (token) {
-            fetchMatches();
-        } else {
-            setLoading(false);
-        }
-    }, [token]);
+    // Check auth on mount
+    useFocusEffect(
+        useCallback(() => {
+            const init = async () => {
+                if (!token) {
+                    await checkAuth();
+                }
+            };
+            init();
+        }, [])
+    );
+
+    // Fetch matches when token is available
+    useFocusEffect(
+        useCallback(() => {
+            console.log('ChatListScreen focus - token:', token ? 'exists' : 'missing');
+            if (token) {
+                fetchMatches();
+            } else {
+                setLoading(false);
+            }
+        }, [token])
+    );
 
     const fetchMatches = async () => {
         if (!token) {
