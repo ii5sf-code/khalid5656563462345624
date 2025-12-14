@@ -489,19 +489,45 @@ async def get_sent_likes(token: str):
 # Get users who liked me (Premium feature)
 @api_router.get("/likes/received")
 async def get_received_likes(token: str):
-    email = await get_current_user_email(token)
-    current_user = await db.users.find_one({"email": email})
-    
-    # Get all users who liked me
-    swipes = await db.swipes.find({
-        "target_id": current_user["id"],
-        "action": SwipeAction.LIKE
-    }).to_list(100)
-    
-    user_ids = [s["user_id"] for s in swipes]
-    users = await db.users.find({"id": {"$in": user_ids}}).to_list(100)
-    
-    return {"users": users}
+    try:
+        email = await get_current_user_email(token)
+        current_user = await db.users.find_one({"email": email})
+        
+        if not current_user:
+            return {"users": []}
+        
+        # Get all users who liked me - use string value for action
+        swipes = await db.swipes.find({
+            "target_id": current_user["id"],
+            "action": "like"
+        }).to_list(100)
+        
+        logger.info(f"Found {len(swipes)} likes for user {current_user['id']}")
+        
+        user_ids = [s["user_id"] for s in swipes]
+        if not user_ids:
+            return {"users": []}
+            
+        users = await db.users.find({"id": {"$in": user_ids}}).to_list(100)
+        
+        # Convert to proper format
+        result = []
+        for u in users:
+            result.append({
+                "id": u.get("id"),
+                "name": u.get("name"),
+                "age": u.get("age"),
+                "gender": u.get("gender"),
+                "country": u.get("country"),
+                "city": u.get("city"),
+                "religion": u.get("religion"),
+                "avatar": u.get("avatar") or u.get("photos", [None])[0] if u.get("photos") else None
+            })
+        
+        return {"users": result}
+    except Exception as e:
+        logger.error(f"Error in get_received_likes: {str(e)}")
+        return {"users": []}
 
 @api_router.get("/messages/{user_id}", response_model=List[Message])
 async def get_messages(user_id: str, token: str):
