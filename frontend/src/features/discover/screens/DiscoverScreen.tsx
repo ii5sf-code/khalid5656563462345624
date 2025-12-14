@@ -98,7 +98,6 @@ export const DiscoverScreen = () => {
                 params: { user: JSON.stringify(profile) }
             });
         }
-        }
     };
 
     const currentProfile = recommendations && recommendations.length > currentIndex ? recommendations[currentIndex] : null;
