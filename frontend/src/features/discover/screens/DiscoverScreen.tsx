@@ -9,13 +9,10 @@ import { FilterModal } from '../components/FilterModal';
 import { MatchModal } from '../components/MatchModal';
 import { COUNTRIES, INTERESTS_DATA, SKIN_TONE_DATA, HEALTH_STATUS_DATA, PERSONALITY_TRAITS_DATA, GOOD_CHARACTER_DATA } from '../../../shared/types/user';
 import { router } from 'expo-router';
-import axios from 'axios';
-import Constants from 'expo-constants';
+import { api } from '../../../shared/services/api';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 100;
-
-const API_URL = Constants.expoConfig?.extra?.EXPO_BACKEND_URL || 'http://localhost:8001';
 
 export const DiscoverScreen = () => {
     const { user, token } = useAuthStore();
