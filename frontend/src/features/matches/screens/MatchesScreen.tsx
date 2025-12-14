@@ -29,30 +29,38 @@ export const MatchesScreen = () => {
     }, [activeTab, token]);
 
     const fetchData = async () => {
+        console.log('fetchData called - activeTab:', activeTab, 'token:', token ? 'exists' : 'missing');
         if (!token) {
+            console.log('No token, setting initialLoad to false');
             setInitialLoad(false);
             return;
         }
         setLoading(true);
         try {
             if (activeTab === 'matches') {
+                console.log('Fetching matches...');
                 const res = await api.get(`/matches?token=${token}`);
                 console.log('Matches response:', res.data);
                 setMatches(res.data || []);
             } else if (activeTab === 'liked') {
+                console.log('Fetching liked users...');
                 const res = await api.get(`/likes/sent?token=${token}`);
                 console.log('Liked response:', res.data);
                 const users = res.data?.users || [];
+                console.log('Setting liked users:', users.length);
                 setLiked(users);
             } else if (activeTab === 'likesMe') {
+                console.log('Fetching users who liked me...');
                 const res = await api.get(`/likes/received?token=${token}`);
                 console.log('Likes me response:', res.data);
                 const users = res.data?.users || [];
+                console.log('Setting likesMe users:', users.length);
                 setLikesMe(users);
             }
-        } catch (e) {
-            console.log('Error fetching data:', e);
+        } catch (e: any) {
+            console.log('Error fetching data:', e?.response?.data || e?.message || e);
         } finally {
+            console.log('fetchData complete, setting loading to false');
             setLoading(false);
             setInitialLoad(false);
         }
