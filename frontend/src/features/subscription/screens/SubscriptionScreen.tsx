@@ -19,8 +19,8 @@ const PLANS = [
         priceValue: 0,
         features: [
             { icon: '💬', text: '3 رسائل يومياً لكل محادثة', available: true },
-            { icon: '🎤', text: 'المحادثات الصوتية', available: false },
-            { icon: '👀', text: 'من أعجب بك', available: false },
+            { icon: '🔒', text: 'الصور مشوشة', available: false },
+            { icon: '🎤', text: 'البحث الصوتي', available: false },
             { icon: '⭐', text: 'الأولوية في الظهور', available: false },
         ],
         gradient: ['#9E9E9E', '#616161'],
@@ -35,8 +35,8 @@ const PLANS = [
         priceValue: 0.99,
         features: [
             { icon: '💬', text: 'رسائل غير محدودة', available: true },
-            { icon: '🎤', text: 'المحادثات الصوتية', available: false },
-            { icon: '👀', text: 'من أعجب بك', available: false },
+            { icon: '🔒', text: 'الصور مشوشة', available: false },
+            { icon: '🎤', text: 'البحث الصوتي', available: false },
             { icon: '⭐', text: 'الأولوية في الظهور', available: false },
         ],
         gradient: ['#4CAF50', '#2E7D32'],
@@ -51,9 +51,10 @@ const PLANS = [
         priceValue: 2.49,
         features: [
             { icon: '💬', text: 'رسائل غير محدودة', available: true },
-            { icon: '🎤', text: 'المحادثات الصوتية (أولوية منخفضة)', available: true },
+            { icon: '🖼️', text: 'فتح الصور (بدون تشويش)', available: true },
             { icon: '✓', text: 'شارة موثق', available: true },
             { icon: '⭐', text: 'أولوية في الظهور', available: true },
+            { icon: '🎤', text: 'البحث الصوتي', available: false },
         ],
         gradient: ['#FFB300', '#FF8F00'],
         recommended: true
@@ -67,8 +68,9 @@ const PLANS = [
         priceValue: 4.99,
         features: [
             { icon: '💬', text: 'رسائل غير محدودة', available: true },
-            { icon: '🎤', text: 'المحادثات الصوتية (أعلى أولوية)', available: true },
-            { icon: '🎥', text: 'مكالمات فيديو', available: true },
+            { icon: '🖼️', text: 'فتح الصور (بدون تشويش)', available: true },
+            { icon: '✓', text: 'شارة موثق', available: true },
+            { icon: '🎤', text: 'البحث الصوتي', available: true },
             { icon: '🔍', text: 'فلاتر بحث متقدمة', available: true },
             { icon: '🚀', text: 'أعلى أولوية في الظهور', available: true },
         ],
