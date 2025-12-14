@@ -9,14 +9,28 @@ import { COUNTRIES } from '../../../shared/types/user';
 import { useFocusEffect } from '@react-navigation/native';
 
 export const FavoritesScreen = () => {
-    const { token } = useAuthStore();
+    const { token, checkAuth } = useAuthStore();
     const [favorites, setFavorites] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
     useFocusEffect(
         useCallback(() => {
+            const init = async () => {
+                // Check auth if no token
+                if (!token) {
+                    await checkAuth();
+                }
+            };
+            init();
+        }, [])
+    );
+
+    useFocusEffect(
+        useCallback(() => {
             if (token) {
                 fetchFavorites();
+            } else {
+                setLoading(false);
             }
         }, [token])
     );
