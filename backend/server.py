@@ -355,6 +355,9 @@ async def seed_users():
     cities = ["London", "Dubai", "New York", "Cairo", "Toronto"]
     created_users = []
     
+    personality_traits_options = ["Cheerful", "Charming", "Compassionate", "Good Listener", "Confident", "Ambitious", "Calm", "Romantic", "Honest"]
+    good_character_options = ["Good Character", "Charity Work", "Family Ties", "Honesty", "Humble"]
+    
     for i, name in enumerate(names):
         gender = "Male" if i % 2 == 0 else "Female"
         email = f"{name.lower()}{i}@example.com"
@@ -375,10 +378,26 @@ async def seed_users():
             "sect": "Sunni",
             "marital_status": "Single",
             "looking_for": "Marriage",
-            "interests": ["Travel", "Reading"],
-            "bio": "Searching for a righteous partner.",
+            "interests": ["Travel", "Reading", "Gym", "Coffee"],
+            "bio": "Searching for a righteous partner who fears Allah.",
             "practising_level": "Practising",
             "prayer_frequency": "Always",
+            # NEW lifestyle fields
+            "height": 165 + (i * 3),
+            "weight": 60 + (i * 5),
+            "skin_tone": ["Fair", "Light", "Medium", "Tan", "Brown"][i % 5],
+            "health_status": "Healthy",
+            "smoking": "No",
+            "drinking": "No",
+            "halal_food": "Halal Only",
+            "hijab": "Hijabi" if gender == "Female" else None,
+            "religious_commitment": "Committed",
+            "good_character": good_character_options[:3],
+            "personality_traits": personality_traits_options[:4],
+            "education": "Bachelor's Degree",
+            "employment": "Employed",
+            "languages": ["Arabic", "English"],
+            # END NEW
             "subscription_tier": SubscriptionTier.BASIC.value,
             "is_trial": False,
             "subscription_expiry": datetime.utcnow(),
