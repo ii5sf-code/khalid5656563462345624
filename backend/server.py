@@ -96,6 +96,7 @@ class UserBase(BaseModel):
     
     # Appearance
     height: Optional[int] = None
+    weight: Optional[int] = None
     skin_tone: Optional[str] = None
     
     # Health
@@ -112,9 +113,14 @@ class UserBase(BaseModel):
     interests: List[str] = []
     bio: Optional[str] = None
     
-    # Habits
+    # Lifestyle (NEW)
     smoking: Optional[str] = None
     drinking: Optional[str] = None
+    halal_food: Optional[str] = None
+    hijab: Optional[str] = None
+    religious_commitment: Optional[str] = None
+    good_character: List[str] = []
+    personality_traits: List[str] = []
     
     # Media
     photos: List[str] = [] 
