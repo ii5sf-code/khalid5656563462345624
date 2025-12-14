@@ -202,6 +202,9 @@ class SwipeRequest(BaseModel):
     target_user_id: str
     action: SwipeAction
 
+class RemoveLikeRequest(BaseModel):
+    target_user_id: str
+
 class SwipeResponse(BaseModel):
     match: bool
     target_user: Optional[UserResponse] = None
