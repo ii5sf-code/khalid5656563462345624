@@ -207,6 +207,16 @@ export const ChatScreen = () => {
                     </TouchableOpacity>
                 </View>
             </KeyboardAvoidingView>
+
+            {/* Options Modal */}
+            <UserOptionsModal
+                visible={showOptionsModal}
+                onClose={() => setShowOptionsModal(false)}
+                user={otherUser}
+                onBlock={() => router.back()}
+                showChat={false}
+                showFavorite={true}
+            />
         </SafeAreaView>
     );
 };
@@ -226,6 +236,9 @@ const styles = StyleSheet.create({
         borderBottomColor: '#eee',
     },
     backButton: {
+        padding: 8,
+    },
+    optionsButton: {
         padding: 8,
     },
     headerUser: {
