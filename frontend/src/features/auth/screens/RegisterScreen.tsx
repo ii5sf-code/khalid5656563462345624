@@ -559,13 +559,100 @@ export const RegisterScreen = () => {
       </View>
   );
 
+  const renderLifestyle = () => (
+      <View style={styles.stepContainer}>
+          <Text style={styles.stepTitle}>🌟 نمط الحياة / Lifestyle</Text>
+          <Text style={styles.stepSubtitle}>أخبرنا عن عاداتك وأسلوب حياتك</Text>
+          
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowReligiousCommitmentPicker(true)}>
+              <Text style={styles.label}>الالتزام الديني / Religious Commitment</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {religiousCommitment ? `${RELIGIOUS_COMMITMENT_DATA.find(r => r.value === religiousCommitment)?.icon} ${religiousCommitment}` : 'اختر / Select'}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowSmokingPicker(true)}>
+              <Text style={styles.label}>التدخين / Smoking</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {smoking ? `${SMOKING_DATA.find(s => s.value === smoking)?.icon} ${SMOKING_DATA.find(s => s.value === smoking)?.label}` : 'اختر / Select'}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowDrinkingPicker(true)}>
+              <Text style={styles.label}>الكحول / Drinking</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {drinking ? `${DRINKING_DATA.find(d => d.value === drinking)?.icon} ${DRINKING_DATA.find(d => d.value === drinking)?.label}` : 'اختر / Select'}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.pickerButton} onPress={() => setShowHalalPicker(true)}>
+              <Text style={styles.label}>الأكل الحلال / Halal Food</Text>
+              <View style={styles.pickerValue}>
+                  <Text style={styles.valueText}>
+                      {halalFood ? `${HALAL_FOOD_DATA.find(h => h.value === halalFood)?.icon} ${halalFood}` : 'اختر / Select'}
+                  </Text>
+                  <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+              </View>
+          </TouchableOpacity>
+
+          {gender === Gender.FEMALE && (
+              <TouchableOpacity style={styles.pickerButton} onPress={() => setShowHijabPicker(true)}>
+                  <Text style={styles.label}>الحجاب / Hijab</Text>
+                  <View style={styles.pickerValue}>
+                      <Text style={styles.valueText}>
+                          {hijab ? `${HIJAB_DATA.find(h => h.value === hijab)?.icon} ${hijab}` : 'اختر / Select'}
+                      </Text>
+                      <Ionicons name="chevron-down" size={20} color={theme.colors.textSecondary} />
+                  </View>
+              </TouchableOpacity>
+          )}
+
+          <Text style={styles.label}>حسن الخلق / Good Character (اختر أكثر من واحد)</Text>
+          <View style={styles.chipsContainer}>
+              {GOOD_CHARACTER_DATA.map((item) => {
+                  const isSelected = selectedGoodCharacter.includes(item.value);
+                  return (
+                      <TouchableOpacity 
+                          key={item.value} 
+                          style={[styles.chip, isSelected && styles.chipSelected]}
+                          onPress={() => toggleGoodCharacter(item.value)}
+                      >
+                          <Text style={styles.chipIcon}>{item.icon}</Text>
+                          <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{item.label}</Text>
+                      </TouchableOpacity>
+                  );
+              })}
+          </View>
+
+          <SmartPicker visible={showReligiousCommitmentPicker} onClose={() => setShowReligiousCommitmentPicker(false)} title="الالتزام الديني"
+              items={RELIGIOUS_COMMITMENT_DATA} selectedValue={religiousCommitment} onSelect={setReligiousCommitment} />
+          <SmartPicker visible={showSmokingPicker} onClose={() => setShowSmokingPicker(false)} title="التدخين"
+              items={SMOKING_DATA} selectedValue={smoking} onSelect={setSmoking} />
+          <SmartPicker visible={showDrinkingPicker} onClose={() => setShowDrinkingPicker(false)} title="الكحول"
+              items={DRINKING_DATA} selectedValue={drinking} onSelect={setDrinking} />
+          <SmartPicker visible={showHalalPicker} onClose={() => setShowHalalPicker(false)} title="الأكل الحلال"
+              items={HALAL_FOOD_DATA} selectedValue={halalFood} onSelect={setHalalFood} />
+          <SmartPicker visible={showHijabPicker} onClose={() => setShowHijabPicker(false)} title="الحجاب"
+              items={HIJAB_DATA} selectedValue={hijab} onSelect={setHijab} />
+      </View>
+  );
+
   const renderPersonality = () => (
       <View style={styles.stepContainer}>
-          <Text style={styles.stepTitle}>🧠 Personality</Text>
-          <Text style={styles.stepSubtitle}>Tell us about yourself</Text>
+          <Text style={styles.stepTitle}>✨ الشخصية / Personality</Text>
+          <Text style={styles.stepSubtitle}>أخبرنا عن شخصيتك</Text>
           
           <TouchableOpacity style={styles.pickerButton} onPress={() => setShowPersonalityPicker(true)}>
-              <Text style={styles.label}>Personality Type</Text>
+              <Text style={styles.label}>نوع الشخصية / Personality Type</Text>
               <View style={styles.pickerValue}>
                   <Text style={styles.valueText}>
                       {PERSONALITY_DATA.find(p => p.value === personality)?.icon} {personality}
@@ -574,7 +661,25 @@ export const RegisterScreen = () => {
               </View>
           </TouchableOpacity>
 
-          <Text style={styles.label}>Languages</Text>
+          <Text style={styles.label}>سمات الشخصية / Personality Traits (اختر حتى 6)</Text>
+          <View style={styles.chipsContainer}>
+              {PERSONALITY_TRAITS_DATA.map((item) => {
+                  const isSelected = selectedPersonalityTraits.includes(item.value);
+                  return (
+                      <TouchableOpacity 
+                          key={item.value} 
+                          style={[styles.chip, isSelected && styles.chipSelected]}
+                          onPress={() => togglePersonalityTrait(item.value)}
+                      >
+                          <Text style={styles.chipIcon}>{item.icon}</Text>
+                          <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{item.label}</Text>
+                      </TouchableOpacity>
+                  );
+              })}
+          </View>
+          <Text style={styles.selectedCount}>{selectedPersonalityTraits.length}/6 مختار</Text>
+
+          <Text style={styles.label}>اللغات / Languages</Text>
           <View style={styles.chipsContainer}>
               {LANGUAGES_DATA.map((item) => {
                   const isSelected = selectedLanguages.includes(item.value);
@@ -591,10 +696,10 @@ export const RegisterScreen = () => {
               })}
           </View>
 
-          <Text style={styles.label}>Bio</Text>
+          <Text style={styles.label}>نبذة عني / Bio</Text>
           <TextInput 
               style={[styles.input, styles.bioInput]} 
-              placeholder="Write something about yourself..." 
+              placeholder="اكتب شيئاً عن نفسك... / Write something about yourself..." 
               value={bio} 
               onChangeText={setBio} 
               multiline 
@@ -603,7 +708,7 @@ export const RegisterScreen = () => {
           />
           <Text style={styles.charCount}>{bio.length}/300</Text>
 
-          <SmartPicker visible={showPersonalityPicker} onClose={() => setShowPersonalityPicker(false)} title="Personality Type"
+          <SmartPicker visible={showPersonalityPicker} onClose={() => setShowPersonalityPicker(false)} title="نوع الشخصية"
               items={PERSONALITY_DATA} selectedValue={personality} onSelect={setPersonality} />
       </View>
   );
