@@ -384,6 +384,14 @@ const styles = StyleSheet.create({
         borderRadius: 15,
         padding: 5,
     },
+    removeBtn: {
+        position: 'absolute',
+        top: 8,
+        left: 8,
+        backgroundColor: 'rgba(255,255,255,0.9)',
+        borderRadius: 15,
+        padding: 2,
+    },
     emptyContainer: {
         flex: 1,
         justifyContent: 'center',
