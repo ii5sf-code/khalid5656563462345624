@@ -143,6 +143,12 @@ export const ProfileScreen = () => {
             {/* Menu Links */}
             <View style={styles.menuContainer}>
                 <MenuLink 
+                    icon="star-outline" 
+                    label="المفضلة" 
+                    onPress={() => router.push('/favorites')} 
+                    isRTL={isRTL} 
+                />
+                <MenuLink 
                     icon="card-outline" 
                     label="Subscription" 
                     onPress={() => router.push('/subscription')} 
@@ -152,6 +158,12 @@ export const ProfileScreen = () => {
                     icon="settings-outline" 
                     label={t('settings')} 
                     onPress={() => router.push('/settings')} 
+                    isRTL={isRTL} 
+                />
+                <MenuLink 
+                    icon="ban-outline" 
+                    label="المحظورين" 
+                    onPress={() => router.push('/blocked-users')} 
                     isRTL={isRTL} 
                 />
                 <MenuLink 
