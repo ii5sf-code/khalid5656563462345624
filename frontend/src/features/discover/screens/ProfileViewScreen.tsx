@@ -218,25 +218,6 @@ export const ProfileViewScreen = () => {
                 </View>
             </ScrollView>
 
-            {/* Bottom Actions */}
-            <View style={styles.bottomActions}>
-                <TouchableOpacity style={[styles.bottomBtn, styles.passBtn]} onPress={() => router.back()}>
-                    <Ionicons name="close" size={30} color="#FF4458" />
-                </TouchableOpacity>
-
-                <TouchableOpacity style={[styles.bottomBtn, styles.favoriteBtn]} onPress={handleAddFavorite}>
-                    <Ionicons name={isFavorite ? "star" : "star-outline"} size={26} color="#FFD700" />
-                </TouchableOpacity>
-
-                <TouchableOpacity style={[styles.bottomBtn, styles.messageBtn]} onPress={handleSendMessage}>
-                    <Ionicons name="chatbubble" size={24} color={theme.colors.primary} />
-                </TouchableOpacity>
-
-                <TouchableOpacity style={[styles.bottomBtn, styles.likeBtn]} onPress={handleLike}>
-                    <Ionicons name="heart" size={28} color="#4CD964" />
-                </TouchableOpacity>
-            </View>
-
             {/* Full Image Modal */}
             <Modal visible={showFullImage} transparent animationType="fade">
                 <View style={styles.fullImageModal}>
