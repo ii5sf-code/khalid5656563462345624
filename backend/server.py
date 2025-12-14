@@ -1048,6 +1048,135 @@ async def get_voice_queue_status(token: str):
         "partner_id": queue_entry.get("partner_id")
     }
 
+# ==================== VERIFICATION ====================
+
+class VerificationSubmitRequest(BaseModel):
+    selfie_base64: str
+    id_card_base64: str
+
+@api_router.post("/verification/submit")
+async def submit_verification(req: VerificationSubmitRequest, token: str):
+    """Submit identity verification request"""
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    # Store verification request
+    await db.verifications.insert_one({
+        "user_id": current_user["id"],
+        "selfie": req.selfie_base64[:100] + "...",  # Don't store full image in this demo
+        "id_card": req.id_card_base64[:100] + "...",
+        "status": "pending",
+        "submitted_at": datetime.utcnow()
+    })
+    
+    # Update user status
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": {"verification_status": "pending"}}
+    )
+    
+    return {"message": "Verification submitted", "success": True}
+
+@api_router.get("/verification/status")
+async def get_verification_status(token: str):
+    """Get verification status"""
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    return {"status": current_user.get("verification_status", "none")}
+
+# ==================== MODERATION ====================
+
+class ModerationReportRequest(BaseModel):
+    user_id: str
+    violations: List[str]
+    severity: str
+    auto_action: str
+
+@api_router.post("/moderation/report")
+async def report_moderation_violation(req: ModerationReportRequest, token: str):
+    """Report content moderation violation"""
+    email = await get_current_user_email(token)
+    
+    await db.moderation_logs.insert_one({
+        "user_id": req.user_id,
+        "violations": req.violations,
+        "severity": req.severity,
+        "auto_action": req.auto_action,
+        "reported_at": datetime.utcnow()
+    })
+    
+    # Apply auto action
+    if req.auto_action == "ban":
+        await db.users.update_one(
+            {"id": req.user_id},
+            {"$set": {
+                "is_banned": True,
+                "ban_reason": ", ".join(req.violations),
+                "banned_at": datetime.utcnow()
+            }}
+        )
+    elif req.auto_action in ["warn", "block_message"]:
+        # Increment warning count
+        await db.users.update_one(
+            {"id": req.user_id},
+            {"$inc": {"warning_count": 1}}
+        )
+    
+    return {"message": "Moderation report recorded", "success": True}
+
+@api_router.get("/moderation/status/{user_id}")
+async def get_moderation_status(user_id: str, token: str):
+    """Get user moderation status"""
+    user = await db.users.find_one({"id": user_id})
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return {
+        "warnings": user.get("warning_count", 0),
+        "isBanned": user.get("is_banned", False),
+        "banExpiry": user.get("ban_expiry").isoformat() if user.get("ban_expiry") else None
+    }
+
+# ==================== ANALYTICS ====================
+
+class AnalyticsEventsRequest(BaseModel):
+    events: List[dict]
+
+@api_router.post("/analytics/events")
+async def record_analytics_events(req: AnalyticsEventsRequest, token: str = None):
+    """Record analytics events"""
+    # Store events in database
+    if req.events:
+        await db.analytics.insert_many([{
+            **event,
+            "recorded_at": datetime.utcnow()
+        } for event in req.events])
+    
+    return {"message": f"Recorded {len(req.events)} events", "success": True}
+
+@api_router.get("/analytics/summary")
+async def get_analytics_summary(token: str):
+    """Get analytics summary (admin only)"""
+    # Check if admin
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    if not current_user.get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    # Get basic stats
+    total_users = await db.users.count_documents({})
+    total_messages = await db.messages.count_documents({})
+    total_matches = await db.matches.count_documents({})
+    
+    return {
+        "total_users": total_users,
+        "total_messages": total_messages,
+        "total_matches": total_matches
+    }
+
 app.include_router(api_router)
 
 @app.on_event("shutdown")
