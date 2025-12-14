@@ -27,7 +27,7 @@ export default function TabLayout() {
           tabBarIcon: ({ color, focused }) => (
             <MaterialCommunityIcons 
               name={focused ? "cards" : "cards-outline"} 
-              size={26} 
+              size={24} 
               color={color} 
             />
           ),
@@ -42,28 +42,43 @@ export default function TabLayout() {
           tabBarIcon: ({ color, focused }) => (
             <Ionicons 
               name={focused ? "heart" : "heart-outline"} 
-              size={26} 
+              size={24} 
               color={color} 
             />
           ),
         }}
       />
 
-      {/* 3. Favorites (Center - Special button) */}
+      {/* 3. Voice Match (Center) */}
       <Tabs.Screen
-        name="favorites"
+        name="voice"
         options={{
-          title: 'المفضلة',
+          title: t('tab_voice'),
           tabBarIcon: ({ focused }) => (
-            <View style={[styles.favButton, focused && styles.favButtonActive]}>
-                <Ionicons name="star" size={24} color="#fff" />
+            <View style={[styles.voiceButton, focused && styles.voiceButtonActive]}>
+                <Ionicons name="mic" size={22} color="#fff" />
             </View>
           ),
           tabBarLabelStyle: { display: 'none' },
         }}
       />
 
-      {/* 4. Chat */}
+      {/* 4. Favorites */}
+      <Tabs.Screen
+        name="favorites"
+        options={{
+          title: 'المفضلة',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons 
+              name={focused ? "star" : "star-outline"} 
+              size={24} 
+              color={focused ? '#FFD700' : color} 
+            />
+          ),
+        }}
+      />
+
+      {/* 5. Chat */}
       <Tabs.Screen
         name="chat"
         options={{
@@ -71,14 +86,14 @@ export default function TabLayout() {
           tabBarIcon: ({ color, focused }) => (
             <Ionicons 
               name={focused ? "chatbubble" : "chatbubble-outline"} 
-              size={24} 
+              size={22} 
               color={color} 
             />
           ),
         }}
       />
 
-      {/* 5. Menu / Profile */}
+      {/* 6. Menu / Profile */}
       <Tabs.Screen
         name="index"
         options={{
@@ -86,7 +101,7 @@ export default function TabLayout() {
           tabBarIcon: ({ color, focused }) => (
             <Ionicons 
               name={focused ? "person" : "person-outline"} 
-              size={24} 
+              size={22} 
               color={color} 
             />
           ),
@@ -94,7 +109,6 @@ export default function TabLayout() {
       />
       
       {/* Hidden Screens */}
-      <Tabs.Screen name="voice" options={{ href: null }} />
       <Tabs.Screen name="jamaa" options={{ href: null }} />
       <Tabs.Screen name="activity" options={{ href: null }} />
       <Tabs.Screen name="marriage" options={{ href: null }} />
@@ -111,33 +125,33 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.05,
     shadowRadius: 10,
-    height: Platform.OS === 'ios' ? 88 : 65,
-    paddingBottom: Platform.OS === 'ios' ? 28 : 10,
-    paddingTop: 8,
+    height: Platform.OS === 'ios' ? 88 : 60,
+    paddingBottom: Platform.OS === 'ios' ? 28 : 8,
+    paddingTop: 6,
   },
   tabLabel: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '500',
-    marginTop: 2,
+    marginTop: 0,
   },
-  favButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#FFD700',
+  voiceButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: theme.colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: Platform.OS === 'ios' ? 30 : 40,
-    shadowColor: '#FFD700',
+    marginBottom: Platform.OS === 'ios' ? 25 : 30,
+    shadowColor: theme.colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 6,
-    borderWidth: 4,
+    borderWidth: 3,
     borderColor: '#fff',
   },
-  favButtonActive: {
-    backgroundColor: '#FFC000',
+  voiceButtonActive: {
+    backgroundColor: '#D91E48',
     transform: [{ scale: 1.05 }],
   }
 });
