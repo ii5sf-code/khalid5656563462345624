@@ -101,6 +101,54 @@ export const MatchesScreen = () => {
         });
     };
 
+    // Remove like (unlike)
+    const handleUnlike = async (userId: string, userName: string) => {
+        Alert.alert(
+            'إلغاء الإعجاب',
+            `هل تريد إلغاء الإعجاب بـ ${userName}؟`,
+            [
+                { text: 'إلغاء', style: 'cancel' },
+                {
+                    text: 'نعم',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            await api.post(`/likes/remove?token=${localToken}`, { target_user_id: userId });
+                            setLiked(liked.filter(u => u.id !== userId));
+                            Alert.alert('تم', 'تم إلغاء الإعجاب');
+                        } catch (e) {
+                            Alert.alert('خطأ', 'فشل في إلغاء الإعجاب');
+                        }
+                    }
+                }
+            ]
+        );
+    };
+
+    // Remove from favorites
+    const handleRemoveFavorite = async (userId: string, userName: string) => {
+        Alert.alert(
+            'إزالة من المفضلة',
+            `هل تريد إزالة ${userName} من المفضلة؟`,
+            [
+                { text: 'إلغاء', style: 'cancel' },
+                {
+                    text: 'نعم',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            await api.post(`/favorites/remove?token=${localToken}`, { user_id: userId });
+                            setFavorites(favorites.filter(u => u.id !== userId));
+                            Alert.alert('تم', 'تمت الإزالة من المفضلة');
+                        } catch (e) {
+                            Alert.alert('خطأ', 'فشل في الإزالة من المفضلة');
+                        }
+                    }
+                }
+            ]
+        );
+    };
+
     const getCurrentData = () => {
         switch(activeTab) {
             case 'liked': return liked;
