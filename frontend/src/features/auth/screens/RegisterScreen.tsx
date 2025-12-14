@@ -107,6 +107,12 @@ export const RegisterScreen = () => {
   const [showEducationPicker, setShowEducationPicker] = useState(false);
   const [showPersonalityPicker, setShowPersonalityPicker] = useState(false);
   const [showLanguagesPicker, setShowLanguagesPicker] = useState(false);
+  // Lifestyle pickers
+  const [showSmokingPicker, setShowSmokingPicker] = useState(false);
+  const [showDrinkingPicker, setShowDrinkingPicker] = useState(false);
+  const [showHalalPicker, setShowHalalPicker] = useState(false);
+  const [showHijabPicker, setShowHijabPicker] = useState(false);
+  const [showReligiousCommitmentPicker, setShowReligiousCommitmentPicker] = useState(false);
 
   const { register, loading, error } = useAuthStore();
 
