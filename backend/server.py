@@ -835,6 +835,219 @@ async def report_user(req: ReportRequest, token: str):
     
     return {"message": "Report submitted successfully", "success": True}
 
+# ==================== PAYMENTS ====================
+
+class PaymentRequest(BaseModel):
+    plan_id: str
+
+class MockUpgradeRequest(BaseModel):
+    plan_id: str
+
+PLAN_TIERS = {
+    "basic_plus": SubscriptionTier.BASIC_PLUS,
+    "vip": SubscriptionTier.VIP,
+    "super_vip": SubscriptionTier.SUPER_VIP,
+}
+
+@api_router.post("/payments/create-intent")
+async def create_payment_intent(req: PaymentRequest, token: str):
+    """Create a payment intent (Stripe integration placeholder)"""
+    # In production, use Stripe API:
+    # stripe.PaymentIntent.create(amount=..., currency='usd')
+    return {
+        "clientSecret": "placeholder_client_secret",
+        "message": "Payment gateway integration pending"
+    }
+
+@api_router.post("/payments/mock-upgrade")
+async def mock_upgrade(req: MockUpgradeRequest, token: str):
+    """Mock upgrade for testing (remove in production)"""
+    email = await get_current_user_email(token)
+    
+    tier = PLAN_TIERS.get(req.plan_id)
+    if not tier:
+        raise HTTPException(status_code=400, detail="Invalid plan")
+    
+    expiry = datetime.utcnow() + timedelta(days=30)
+    
+    await db.users.update_one(
+        {"email": email},
+        {"$set": {
+            "subscription_tier": tier.value,
+            "subscription_expiry": expiry,
+            "is_trial": False
+        }}
+    )
+    
+    return {"message": "Upgrade successful", "tier": tier.value, "expiry": expiry.isoformat()}
+
+@api_router.get("/payments/subscription-status")
+async def get_subscription_status(token: str):
+    """Get current subscription status"""
+    email = await get_current_user_email(token)
+    user = await db.users.find_one({"email": email})
+    
+    user = await check_subscription_status(user)
+    
+    return {
+        "tier": user.get("subscription_tier", "Basic"),
+        "isActive": user.get("subscription_expiry") is None or user.get("subscription_expiry") > datetime.utcnow(),
+        "expiresAt": user.get("subscription_expiry").isoformat() if user.get("subscription_expiry") else None,
+        "isTrial": user.get("is_trial", False)
+    }
+
+@api_router.post("/payments/cancel")
+async def cancel_subscription(token: str):
+    """Cancel subscription"""
+    email = await get_current_user_email(token)
+    
+    await db.users.update_one(
+        {"email": email},
+        {"$set": {
+            "subscription_tier": SubscriptionTier.BASIC.value,
+            "subscription_expiry": None,
+            "is_trial": False
+        }}
+    )
+    
+    return {"message": "Subscription cancelled", "success": True}
+
+# ==================== NOTIFICATIONS ====================
+
+class NotificationRegisterRequest(BaseModel):
+    push_token: str
+    platform: str
+
+class SendNotificationRequest(BaseModel):
+    target_user_id: str
+    title: str
+    body: str
+    data: Optional[dict] = None
+    type: str
+
+@api_router.post("/notifications/register")
+async def register_push_token(req: NotificationRegisterRequest, token: str):
+    """Register push notification token"""
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": {
+            "push_token": req.push_token,
+            "push_platform": req.platform
+        }}
+    )
+    
+    return {"message": "Push token registered", "success": True}
+
+@api_router.post("/notifications/send")
+async def send_notification(req: SendNotificationRequest, token: str):
+    """Send push notification to user"""
+    import httpx
+    
+    target_user = await db.users.find_one({"id": req.target_user_id})
+    if not target_user or not target_user.get("push_token"):
+        return {"message": "User has no push token", "success": False}
+    
+    push_token = target_user["push_token"]
+    
+    # Send via Expo Push API
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                "https://exp.host/--/api/v2/push/send",
+                json={
+                    "to": push_token,
+                    "title": req.title,
+                    "body": req.body,
+                    "data": req.data or {},
+                    "sound": "default",
+                }
+            )
+            return {"message": "Notification sent", "success": True}
+    except Exception as e:
+        logger.error(f"Error sending notification: {str(e)}")
+        return {"message": "Failed to send notification", "success": False}
+
+# ==================== VOICE MATCH ====================
+
+class VoiceMatchRequest(BaseModel):
+    action: str  # 'join', 'leave', 'next'
+
+@api_router.post("/voice/join-queue")
+async def join_voice_queue(token: str):
+    """Join voice matching queue"""
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    # Check subscription
+    tier = current_user.get("subscription_tier", "Basic")
+    if tier not in [SubscriptionTier.SUPER_VIP.value] and not current_user.get("is_trial"):
+        raise HTTPException(status_code=403, detail="Voice matching requires Super VIP subscription")
+    
+    # Add to queue
+    await db.voice_queue.update_one(
+        {"user_id": current_user["id"]},
+        {"$set": {
+            "user_id": current_user["id"],
+            "gender": current_user.get("gender"),
+            "joined_at": datetime.utcnow(),
+            "status": "waiting"
+        }},
+        upsert=True
+    )
+    
+    # Try to find a match
+    opposite_gender = "Female" if current_user.get("gender") == "Male" else "Male"
+    match = await db.voice_queue.find_one({
+        "gender": opposite_gender,
+        "status": "waiting",
+        "user_id": {"$ne": current_user["id"]}
+    })
+    
+    if match:
+        # Create voice room
+        room_id = str(uuid.uuid4())
+        await db.voice_queue.update_many(
+            {"user_id": {"$in": [current_user["id"], match["user_id"]]}},
+            {"$set": {"status": "matched", "room_id": room_id}}
+        )
+        return {
+            "status": "matched",
+            "room_id": room_id,
+            "partner_id": match["user_id"]
+        }
+    
+    return {"status": "waiting", "message": "Looking for a match..."}
+
+@api_router.post("/voice/leave-queue")
+async def leave_voice_queue(token: str):
+    """Leave voice matching queue"""
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    await db.voice_queue.delete_one({"user_id": current_user["id"]})
+    
+    return {"message": "Left voice queue", "success": True}
+
+@api_router.get("/voice/queue-status")
+async def get_voice_queue_status(token: str):
+    """Get voice queue status"""
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    queue_entry = await db.voice_queue.find_one({"user_id": current_user["id"]})
+    
+    if not queue_entry:
+        return {"status": "not_in_queue"}
+    
+    return {
+        "status": queue_entry.get("status"),
+        "room_id": queue_entry.get("room_id"),
+        "partner_id": queue_entry.get("partner_id")
+    }
+
 app.include_router(api_router)
 
 @app.on_event("shutdown")
