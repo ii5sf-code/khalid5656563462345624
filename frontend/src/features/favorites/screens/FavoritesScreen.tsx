@@ -107,11 +107,7 @@ export const FavoritesScreen = () => {
         return (
             <SafeAreaView style={styles.container}>
                 <View style={styles.header}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-                        <Ionicons name="arrow-back" size={24} color="#000" />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>المفضلة</Text>
-                    <View style={{ width: 40 }} />
+                    <Text style={styles.headerTitle}>المفضلة ⭐</Text>
                 </View>
                 <View style={styles.centerContainer}>
                     <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -123,11 +119,7 @@ export const FavoritesScreen = () => {
     return (
         <SafeAreaView style={styles.container}>
             <View style={styles.header}>
-                <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-                    <Ionicons name="arrow-back" size={24} color="#000" />
-                </TouchableOpacity>
                 <Text style={styles.headerTitle}>المفضلة ⭐</Text>
-                <View style={{ width: 40 }} />
             </View>
 
             {favorites.length === 0 ? (
