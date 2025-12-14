@@ -758,6 +758,7 @@ export const RegisterScreen = () => {
                 {step === RegisterStep.RELIGION && renderReligion()}
                 {step === RegisterStep.MARITAL && renderMarital()}
                 {step === RegisterStep.WORK && renderWork()}
+                {step === RegisterStep.LIFESTYLE && renderLifestyle()}
                 {step === RegisterStep.PERSONALITY && renderPersonality()}
                 {step === RegisterStep.INTERESTS && renderInterests()}
                 
