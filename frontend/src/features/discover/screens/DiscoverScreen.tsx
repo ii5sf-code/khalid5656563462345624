@@ -81,15 +81,31 @@ export const DiscoverScreen = () => {
             console.log('Missing profile or token');
             return;
         }
-        try {
-            console.log('Sending favorite request...');
-            const response = await axios.post(`${API_URL}/api/favorites/add?token=${token}`, { user_id: profile.id });
-            console.log('Favorite response:', response.data);
-            setIsFavorite(true);
-            Alert.alert('تم ✨', 'تمت الإضافة للمفضلة');
-        } catch (e: any) {
-            console.log('Error adding to favorites', e?.response?.data || e.message);
-            Alert.alert('خطأ', 'فشل في الإضافة للمفضلة');
+        
+        if (isFavorite) {
+            // Remove from favorites
+            try {
+                console.log('Removing from favorites...');
+                const response = await api.post(`/favorites/remove?token=${token}`, { user_id: profile.id });
+                console.log('Remove favorite response:', response.data);
+                setIsFavorite(false);
+                Alert.alert('تم', 'تمت الإزالة من المفضلة');
+            } catch (e: any) {
+                console.log('Error removing from favorites', e?.response?.data || e.message);
+                Alert.alert('خطأ', 'فشل في الإزالة من المفضلة');
+            }
+        } else {
+            // Add to favorites
+            try {
+                console.log('Adding to favorites...');
+                const response = await api.post(`/favorites/add?token=${token}`, { user_id: profile.id });
+                console.log('Add favorite response:', response.data);
+                setIsFavorite(true);
+                Alert.alert('تم ✨', 'تمت الإضافة للمفضلة');
+            } catch (e: any) {
+                console.log('Error adding to favorites', e?.response?.data || e.message);
+                Alert.alert('خطأ', 'فشل في الإضافة للمفضلة');
+            }
         }
     };
 
