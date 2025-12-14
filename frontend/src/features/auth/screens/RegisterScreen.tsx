@@ -189,7 +189,8 @@ export const RegisterScreen = () => {
             age, dob,
             gender, 
             country, city, nationality,
-            height, skin_tone: skinTone,
+            height, weight,
+            skin_tone: skinTone,
             health_status: healthStatus,
             religion, sect, 
             marital_status: maritalStatus, 
@@ -197,6 +198,15 @@ export const RegisterScreen = () => {
             has_children: hasChildren,
             future_plans: futurePlans,
             employment, job_title: jobTitle, education,
+            // Lifestyle fields
+            smoking,
+            drinking,
+            halal_food: halalFood,
+            hijab: gender === Gender.FEMALE ? hijab : undefined,
+            religious_commitment: religiousCommitment,
+            good_character: selectedGoodCharacter,
+            personality_traits: selectedPersonalityTraits,
+            // Personality
             personality, languages: selectedLanguages, bio,
             looking_for: "Marriage",
             interests: selectedInterests
