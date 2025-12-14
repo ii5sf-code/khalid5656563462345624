@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, StyleSheet, Dimensions, Image, TouchableOpacity, SafeAreaView, Animated, PanResponder, ActivityIndicator, Modal, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, Image, TouchableOpacity, SafeAreaView, Animated, PanResponder, ActivityIndicator, ScrollView } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../../../shared/theme/theme';
@@ -7,21 +7,21 @@ import { useAuthStore } from '../../auth/store/authStore';
 import { useDiscoverStore } from '../store/discoverStore';
 import { FilterModal } from '../components/FilterModal';
 import { MatchModal } from '../components/MatchModal';
-import { COUNTRIES, HEALTH_STATUS_DATA, SKIN_TONE_DATA } from '../../../shared/types/user';
+import { COUNTRIES, INTERESTS_DATA, SKIN_TONE_DATA, HEALTH_STATUS_DATA, PERSONALITY_TRAITS_DATA, SMOKING_DATA, DRINKING_DATA, HALAL_FOOD_DATA, HIJAB_DATA, RELIGIOUS_COMMITMENT_DATA } from '../../../shared/types/user';
 import { router } from 'expo-router';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 120;
-const SWIPE_UP_THRESHOLD = -80;
 
 export const DiscoverScreen = () => {
     const { user } = useAuthStore();
     const { recommendations, loading, fetchRecommendations, swipe, match, clearMatch } = useDiscoverStore();
     const [currentIndex, setCurrentIndex] = useState(0);
     const [showFilters, setShowFilters] = useState(false);
-    const [showFullImage, setShowFullImage] = useState(false);
+    const [isExpanded, setIsExpanded] = useState(false);
 
     const position = useRef(new Animated.ValueXY()).current;
+    const scrollY = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
         fetchRecommendations();
@@ -31,26 +31,21 @@ export const DiscoverScreen = () => {
         PanResponder.create({
             onStartShouldSetPanResponder: () => false,
             onMoveShouldSetPanResponder: (_, gesture) => {
-                return Math.abs(gesture.dx) > 15 || Math.abs(gesture.dy) > 15;
+                // Only respond to horizontal swipes when not expanded
+                if (!isExpanded && Math.abs(gesture.dx) > 15 && Math.abs(gesture.dy) < 30) {
+                    return true;
+                }
+                return false;
             },
             onPanResponderMove: (_, gesture) => {
-                position.setValue({ x: gesture.dx, y: gesture.dy });
+                position.setValue({ x: gesture.dx, y: 0 });
             },
             onPanResponderRelease: (_, gesture) => {
-                // Swipe Right = Like
                 if (gesture.dx > SWIPE_THRESHOLD) {
                     swipeRight();
-                } 
-                // Swipe Left = Pass
-                else if (gesture.dx < -SWIPE_THRESHOLD) {
+                } else if (gesture.dx < -SWIPE_THRESHOLD) {
                     swipeLeft();
-                }
-                // Swipe Up = Open Profile
-                else if (gesture.dy < SWIPE_UP_THRESHOLD) {
-                    Animated.spring(position, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start();
-                    openProfile();
-                }
-                else {
+                } else {
                     Animated.spring(position, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start();
                 }
             },
@@ -76,21 +71,13 @@ export const DiscoverScreen = () => {
         }
         position.setValue({ x: 0, y: 0 });
         setCurrentIndex(prev => prev + 1);
+        setIsExpanded(false);
     };
 
     const currentProfile = recommendations && recommendations.length > currentIndex ? recommendations[currentIndex] : null;
     const cardRotate = position.x.interpolate({ inputRange: [-SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2], outputRange: ['-8deg', '0deg', '8deg'] });
     const likeOpacity = position.x.interpolate({ inputRange: [0, SWIPE_THRESHOLD], outputRange: [0, 1] });
     const nopeOpacity = position.x.interpolate({ inputRange: [-SWIPE_THRESHOLD, 0], outputRange: [1, 0] });
-
-    const openProfile = () => {
-        if (currentProfile) {
-            router.push({
-                pathname: '/profile-view',
-                params: { user: JSON.stringify(currentProfile) }
-            });
-        }
-    };
 
     if (loading && recommendations.length === 0) {
         return (
@@ -120,127 +107,190 @@ export const DiscoverScreen = () => {
     }
 
     const countryFlag = COUNTRIES.find(c => c.name === currentProfile.country)?.flag || '🌍';
+    const nationalityFlag = COUNTRIES.find(c => c.name === currentProfile.nationality)?.flag || '';
     const skinIcon = SKIN_TONE_DATA.find(s => s.value === currentProfile.skin_tone)?.icon || '';
+    const healthIcon = HEALTH_STATUS_DATA.find(h => h.value === currentProfile.health_status)?.icon || '';
+
+    const InfoPill = ({ icon, text }: { icon: string; text: string }) => (
+        <View style={styles.infoPill}>
+            <Text style={styles.pillText}>{icon} {text}</Text>
+        </View>
+    );
+
+    const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+        <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{title}</Text>
+            {children}
+        </View>
+    );
 
     return (
         <View style={styles.container}>
-            {/* Full Screen Card */}
-            <Animated.View
-                style={[styles.fullCard, { transform: [{ translateX: position.x }, { translateY: position.y }, { rotate: cardRotate }] }]}
-                {...panResponder.panHandlers}
-            >
-                {/* Background Image */}
-                <TouchableOpacity 
-                    activeOpacity={1} 
-                    style={styles.imageContainer}
-                    onPress={() => setShowFullImage(true)}
-                >
-                    <Image
-                        source={{ uri: currentProfile.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentProfile.name)}&size=800&background=random` }}
-                        style={styles.fullImage}
-                    />
+            {/* Header */}
+            <SafeAreaView style={styles.header}>
+                <Text style={styles.logoText}>HalalVoice</Text>
+                <TouchableOpacity onPress={() => setShowFilters(true)} style={styles.filterIconBtn}>
+                    <Ionicons name="options" size={24} color={theme.colors.primary} />
                 </TouchableOpacity>
+            </SafeAreaView>
 
-                {/* Top Bar - Filter */}
-                <SafeAreaView style={styles.topBar}>
-                    <View style={styles.topBarContent}>
-                        <Text style={styles.logoText}>HalalVoice</Text>
-                        <TouchableOpacity onPress={() => setShowFilters(true)} style={styles.filterIconBtn}>
-                            <Ionicons name="options" size={24} color="#fff" />
-                        </TouchableOpacity>
-                    </View>
-                </SafeAreaView>
-
-                {/* LIKE/NOPE Overlays */}
-                <Animated.View style={[styles.overlayLabel, styles.likeLabel, { opacity: likeOpacity }]}>
-                    <Text style={styles.likeText}>LIKE</Text>
-                </Animated.View>
-                <Animated.View style={[styles.overlayLabel, styles.nopeLabel, { opacity: nopeOpacity }]}>
-                    <Text style={styles.nopeText}>NOPE</Text>
-                </Animated.View>
-
-                {/* Bottom Info + Buttons */}
-                <LinearGradient
-                    colors={['transparent', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.85)']}
-                    locations={[0, 0.3, 1]}
-                    style={styles.bottomGradient}
+            {/* Card */}
+            <Animated.View
+                style={[
+                    styles.card,
+                    !isExpanded && { transform: [{ translateX: position.x }, { rotate: cardRotate }] }
+                ]}
+                {...(!isExpanded ? panResponder.panHandlers : {})}
+            >
+                <ScrollView 
+                    style={styles.scrollView}
+                    showsVerticalScrollIndicator={false}
+                    bounces={true}
+                    onScroll={(e) => {
+                        if (e.nativeEvent.contentOffset.y > 50 && !isExpanded) {
+                            setIsExpanded(true);
+                        }
+                    }}
+                    scrollEventThrottle={16}
                 >
-                    {/* User Info */}
-                    <TouchableOpacity onPress={openProfile} activeOpacity={0.9}>
-                        <View style={styles.userInfoSection}>
-                            <View style={styles.nameRow}>
-                                <Text style={styles.userName}>{currentProfile.name}, {currentProfile.age}</Text>
-                                {currentProfile.subscription_tier && currentProfile.subscription_tier !== 'Basic' && (
-                                    <View style={styles.verifiedBadge}>
-                                        <Text style={styles.verifiedText}>
-                                            {currentProfile.subscription_tier === 'Super VIP' ? '👑' : '💎'}
-                                        </Text>
-                                    </View>
-                                )}
-                            </View>
-                            
+                    {/* Main Photo */}
+                    <View style={styles.photoContainer}>
+                        <Image
+                            source={{ uri: currentProfile.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentProfile.name)}&size=800&background=random` }}
+                            style={styles.mainPhoto}
+                        />
+                        
+                        {/* LIKE/NOPE Overlays */}
+                        {!isExpanded && (
+                            <>
+                                <Animated.View style={[styles.overlayLabel, styles.likeLabel, { opacity: likeOpacity }]}>
+                                    <Text style={styles.likeText}>LIKE</Text>
+                                </Animated.View>
+                                <Animated.View style={[styles.overlayLabel, styles.nopeLabel, { opacity: nopeOpacity }]}>
+                                    <Text style={styles.nopeText}>NOPE</Text>
+                                </Animated.View>
+                            </>
+                        )}
+
+                        {/* Gradient & Basic Info */}
+                        <LinearGradient
+                            colors={['transparent', 'rgba(0,0,0,0.8)']}
+                            style={styles.photoGradient}
+                        >
+                            <Text style={styles.userName}>{currentProfile.name}, {currentProfile.age}</Text>
                             <View style={styles.locationRow}>
-                                <Ionicons name="location-sharp" size={16} color="rgba(255,255,255,0.9)" />
+                                <Ionicons name="location-sharp" size={16} color="#fff" />
                                 <Text style={styles.locationText}>{currentProfile.city}, {currentProfile.country} {countryFlag}</Text>
                             </View>
-
-                            {/* Quick Info Pills */}
-                            <View style={styles.quickInfo}>
-                                {currentProfile.religion && (
-                                    <View style={styles.infoPill}>
-                                        <Text style={styles.pillText}>🕌 {currentProfile.religion}</Text>
-                                    </View>
-                                )}
-                                {currentProfile.marital_status && (
-                                    <View style={styles.infoPill}>
-                                        <Text style={styles.pillText}>💍 {currentProfile.marital_status}</Text>
-                                    </View>
-                                )}
-                                {currentProfile.height && (
-                                    <View style={styles.infoPill}>
-                                        <Text style={styles.pillText}>📏 {currentProfile.height}cm</Text>
-                                    </View>
-                                )}
+                            
+                            {/* Scroll hint */}
+                            <View style={styles.scrollHint}>
+                                <Ionicons name="chevron-down" size={24} color="rgba(255,255,255,0.8)" />
+                                <Text style={styles.hintText}>اسحب للأسفل لرؤية المزيد</Text>
                             </View>
-
-                            {/* Swipe Up Hint */}
-                            <View style={styles.swipeHint}>
-                                <Ionicons name="chevron-up" size={20} color="rgba(255,255,255,0.6)" />
-                                <Text style={styles.hintText}>اسحب للأعلى لعرض الملف</Text>
-                            </View>
-                        </View>
-                    </TouchableOpacity>
-
-                    {/* Action Buttons - Inside the card */}
-                    <View style={styles.actionButtons}>
-                        <TouchableOpacity style={styles.actionBtn} onPress={swipeLeft}>
-                            <View style={[styles.btnCircle, styles.passCircle]}>
-                                <Ionicons name="close" size={35} color="#FF4458" />
-                            </View>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity style={styles.actionBtn} onPress={swipeRight}>
-                            <View style={[styles.btnCircle, styles.likeCircle]}>
-                                <Ionicons name="heart" size={32} color="#4CD964" />
-                            </View>
-                        </TouchableOpacity>
+                        </LinearGradient>
                     </View>
-                </LinearGradient>
+
+                    {/* Profile Details */}
+                    <View style={styles.profileDetails}>
+                        {/* 1. About Me / Bio */}
+                        {currentProfile.bio && (
+                            <Section title="عني 📝">
+                                <Text style={styles.bioText}>{currentProfile.bio}</Text>
+                            </Section>
+                        )}
+
+                        {/* 2. Religion */}
+                        <Section title="الدين 🕌">
+                            <View style={styles.pillsContainer}>
+                                {currentProfile.religion && <InfoPill icon="🕌" text={currentProfile.religion} />}
+                                {currentProfile.sect && <InfoPill icon="📿" text={currentProfile.sect} />}
+                                {currentProfile.practising_level && <InfoPill icon="🙏" text={currentProfile.practising_level} />}
+                                {currentProfile.prayer_frequency && <InfoPill icon="🤲" text={currentProfile.prayer_frequency} />}
+                            </View>
+                        </Section>
+
+                        {/* 3. Physical & Personal Info */}
+                        <Section title="المعلومات الشخصية 📊">
+                            <View style={styles.pillsContainer}>
+                                {currentProfile.height && <InfoPill icon="📏" text={`${currentProfile.height} سم`} />}
+                                {currentProfile.weight && <InfoPill icon="⚖️" text={`${currentProfile.weight} كجم`} />}
+                                {currentProfile.skin_tone && <InfoPill icon={skinIcon} text={currentProfile.skin_tone} />}
+                                {currentProfile.health_status && <InfoPill icon={healthIcon} text={currentProfile.health_status} />}
+                                {currentProfile.marital_status && <InfoPill icon="💍" text={currentProfile.marital_status} />}
+                                {currentProfile.has_children && <InfoPill icon="👶" text={currentProfile.has_children} />}
+                                {currentProfile.nationality && <InfoPill icon={nationalityFlag} text={currentProfile.nationality} />}
+                            </View>
+                        </Section>
+
+                        {/* 4. Lifestyle */}
+                        <Section title="نمط الحياة 🌟">
+                            <View style={styles.pillsContainer}>
+                                {currentProfile.religious_commitment && <InfoPill icon="🕌" text={currentProfile.religious_commitment} />}
+                                {currentProfile.education && <InfoPill icon="🎓" text={currentProfile.education} />}
+                                {currentProfile.employment && <InfoPill icon="💼" text={currentProfile.employment} />}
+                                {currentProfile.personality && <InfoPill icon="🧠" text={currentProfile.personality} />}
+                                {currentProfile.halal_food && <InfoPill icon="🍖" text={currentProfile.halal_food} />}
+                                {currentProfile.smoking && <InfoPill icon={currentProfile.smoking === 'No' ? '🚭' : '🚬'} text={currentProfile.smoking === 'No' ? 'لا يدخن' : 'مدخن'} />}
+                                {currentProfile.drinking && <InfoPill icon={currentProfile.drinking === 'No' ? '🚫' : '🍷'} text={currentProfile.drinking === 'No' ? 'لا يشرب' : 'يشرب'} />}
+                                {currentProfile.hijab && <InfoPill icon="🧕" text={currentProfile.hijab} />}
+                            </View>
+                        </Section>
+
+                        {/* 5. Personality Traits */}
+                        {currentProfile.personality_traits && currentProfile.personality_traits.length > 0 && (
+                            <Section title="الشخصية ✨">
+                                <View style={styles.pillsContainer}>
+                                    {currentProfile.personality_traits.map((trait: string) => {
+                                        const traitData = PERSONALITY_TRAITS_DATA.find(t => t.value === trait);
+                                        return <InfoPill key={trait} icon={traitData?.icon || '✨'} text={trait} />;
+                                    })}
+                                </View>
+                            </Section>
+                        )}
+
+                        {/* 6. Interests */}
+                        {currentProfile.interests && currentProfile.interests.length > 0 && (
+                            <Section title="الاهتمامات 🎯">
+                                <View style={styles.pillsContainer}>
+                                    {currentProfile.interests.map((interest: string) => {
+                                        const interestData = INTERESTS_DATA.find(i => i.value === interest);
+                                        return <InfoPill key={interest} icon={interestData?.icon || '⭐'} text={interest} />;
+                                    })}
+                                </View>
+                            </Section>
+                        )}
+
+                        {/* 7. Languages */}
+                        {currentProfile.languages && currentProfile.languages.length > 0 && (
+                            <Section title="اللغات 🗣️">
+                                <View style={styles.pillsContainer}>
+                                    {currentProfile.languages.map((lang: string) => (
+                                        <InfoPill key={lang} icon="🗣️" text={lang} />
+                                    ))}
+                                </View>
+                            </Section>
+                        )}
+
+                        <View style={{ height: 150 }} />
+                    </View>
+                </ScrollView>
             </Animated.View>
 
-            {/* Full Image Modal */}
-            <Modal visible={showFullImage} transparent animationType="fade">
-                <View style={styles.fullImageModal}>
-                    <TouchableOpacity style={styles.closeFullImage} onPress={() => setShowFullImage(false)}>
-                        <Ionicons name="close-circle" size={40} color="#fff" />
-                    </TouchableOpacity>
-                    <Image
-                        source={{ uri: currentProfile.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentProfile.name)}&size=800&background=random` }}
-                        style={styles.fullImageView}
-                        resizeMode="contain"
-                    />
-                </View>
-            </Modal>
+            {/* Action Buttons - Fixed at bottom */}
+            <View style={styles.actionButtons}>
+                <TouchableOpacity style={styles.actionBtn} onPress={swipeLeft}>
+                    <View style={[styles.btnCircle, styles.passCircle]}>
+                        <Ionicons name="close" size={35} color="#FF4458" />
+                    </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.actionBtn} onPress={swipeRight}>
+                    <View style={[styles.btnCircle, styles.likeCircle]}>
+                        <Ionicons name="heart" size={32} color="#4CD964" />
+                    </View>
+                </TouchableOpacity>
+            </View>
 
             {/* Filter Modal */}
             <FilterModal
@@ -266,7 +316,7 @@ export const DiscoverScreen = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#000',
+        backgroundColor: '#f5f5f5',
     },
     loadingContainer: {
         flex: 1,
@@ -278,49 +328,87 @@ const styles = StyleSheet.create({
         color: theme.colors.textSecondary,
         fontSize: 16,
     },
-    fullCard: {
-        flex: 1,
-        position: 'relative',
-    },
-    imageContainer: {
-        flex: 1,
-    },
-    fullImage: {
-        width: '100%',
-        height: '100%',
-        resizeMode: 'cover',
-    },
-    topBar: {
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 100,
-    },
-    topBarContent: {
+    header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
         paddingHorizontal: 20,
-        paddingTop: 10,
-        paddingBottom: 10,
+        paddingVertical: 10,
+        backgroundColor: '#fff',
+        borderBottomWidth: 1,
+        borderBottomColor: '#eee',
     },
     logoText: {
         fontSize: 24,
         fontWeight: 'bold',
-        color: '#fff',
-        textShadowColor: 'rgba(0,0,0,0.5)',
-        textShadowOffset: { width: 1, height: 1 },
-        textShadowRadius: 5,
+        color: theme.colors.primary,
     },
     filterIconBtn: {
-        padding: 10,
-        backgroundColor: 'rgba(0,0,0,0.3)',
-        borderRadius: 25,
+        padding: 8,
+    },
+    card: {
+        flex: 1,
+        margin: 10,
+        marginBottom: 90,
+        borderRadius: 20,
+        backgroundColor: '#fff',
+        overflow: 'hidden',
+        elevation: 5,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.15,
+        shadowRadius: 10,
+    },
+    scrollView: {
+        flex: 1,
+    },
+    photoContainer: {
+        width: '100%',
+        height: SCREEN_HEIGHT * 0.55,
+        position: 'relative',
+    },
+    mainPhoto: {
+        width: '100%',
+        height: '100%',
+        resizeMode: 'cover',
+    },
+    photoGradient: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        padding: 20,
+        paddingTop: 60,
+    },
+    userName: {
+        fontSize: 32,
+        fontWeight: 'bold',
+        color: '#fff',
+    },
+    locationRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        marginTop: 5,
+    },
+    locationText: {
+        fontSize: 16,
+        color: 'rgba(255,255,255,0.9)',
+    },
+    scrollHint: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginTop: 15,
+        gap: 5,
+    },
+    hintText: {
+        color: 'rgba(255,255,255,0.8)',
+        fontSize: 14,
     },
     overlayLabel: {
         position: 'absolute',
-        top: 100,
+        top: 50,
         paddingHorizontal: 15,
         paddingVertical: 8,
         borderWidth: 4,
@@ -328,12 +416,12 @@ const styles = StyleSheet.create({
         zIndex: 50,
     },
     likeLabel: {
-        right: 30,
+        right: 20,
         borderColor: '#4CD964',
         transform: [{ rotate: '15deg' }],
     },
     nopeLabel: {
-        left: 30,
+        left: 20,
         borderColor: '#FF4458',
         transform: [{ rotate: '-15deg' }],
     },
@@ -347,86 +435,49 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         color: '#FF4458',
     },
-    bottomGradient: {
-        position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        paddingTop: 100,
-        paddingBottom: 100, // Space for tab bar
-        paddingHorizontal: 20,
+    profileDetails: {
+        padding: 15,
     },
-    userInfoSection: {
+    section: {
         marginBottom: 20,
     },
-    nameRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-    },
-    userName: {
-        fontSize: 34,
-        fontWeight: 'bold',
-        color: '#fff',
-        textShadowColor: 'rgba(0,0,0,0.5)',
-        textShadowOffset: { width: 1, height: 1 },
-        textShadowRadius: 5,
-    },
-    verifiedBadge: {
-        backgroundColor: 'rgba(255,215,0,0.3)',
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 10,
-    },
-    verifiedText: {
+    sectionTitle: {
         fontSize: 18,
+        fontWeight: 'bold',
+        color: theme.colors.text,
+        marginBottom: 12,
     },
-    locationRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 5,
-        marginTop: 5,
-    },
-    locationText: {
+    bioText: {
         fontSize: 16,
-        color: 'rgba(255,255,255,0.9)',
+        color: theme.colors.textSecondary,
+        lineHeight: 24,
     },
-    quickInfo: {
+    pillsContainer: {
         flexDirection: 'row',
         flexWrap: 'wrap',
         gap: 8,
-        marginTop: 12,
     },
     infoPill: {
-        backgroundColor: 'rgba(255,255,255,0.2)',
-        paddingHorizontal: 12,
-        paddingVertical: 6,
+        backgroundColor: theme.colors.primaryLight,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
         borderRadius: 20,
     },
     pillText: {
-        color: '#fff',
-        fontSize: 13,
+        fontSize: 14,
+        color: theme.colors.primary,
         fontWeight: '500',
     },
-    swipeHint: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 5,
-        marginTop: 15,
-    },
-    hintText: {
-        color: 'rgba(255,255,255,0.6)',
-        fontSize: 13,
-    },
     actionButtons: {
+        position: 'absolute',
+        bottom: 15,
+        left: 0,
+        right: 0,
         flexDirection: 'row',
         justifyContent: 'center',
         gap: 40,
     },
-    actionBtn: {
-        // wrapper
-    },
+    actionBtn: {},
     btnCircle: {
         width: 70,
         height: 70,
@@ -436,7 +487,7 @@ const styles = StyleSheet.create({
         backgroundColor: '#fff',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
+        shadowOpacity: 0.2,
         shadowRadius: 10,
         elevation: 8,
     },
@@ -453,7 +504,6 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         padding: 40,
-        backgroundColor: '#f5f5f5',
     },
     emptyTitle: {
         fontSize: 26,
@@ -481,21 +531,5 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontWeight: 'bold',
         fontSize: 16,
-    },
-    fullImageModal: {
-        flex: 1,
-        backgroundColor: '#000',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    closeFullImage: {
-        position: 'absolute',
-        top: 50,
-        right: 20,
-        zIndex: 100,
-    },
-    fullImageView: {
-        width: SCREEN_WIDTH,
-        height: SCREEN_HEIGHT,
     },
 });
