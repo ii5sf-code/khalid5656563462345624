@@ -15,19 +15,22 @@ export const MatchesScreen = () => {
     const [matches, setMatches] = useState<any[]>([]);
     const [liked, setLiked] = useState<any[]>([]);
     const [likesMe, setLikesMe] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false);
+    const [initialLoad, setInitialLoad] = useState(true);
 
     const isPremium = true; // مؤقتاً للاختبار
 
     useEffect(() => {
         if (token) {
             fetchData();
+        } else {
+            setInitialLoad(false);
         }
     }, [activeTab, token]);
 
     const fetchData = async () => {
         if (!token) {
-            setLoading(false);
+            setInitialLoad(false);
             return;
         }
         setLoading(true);
@@ -49,8 +52,10 @@ export const MatchesScreen = () => {
             }
         } catch (e) {
             console.log('Error fetching data:', e);
+        } finally {
+            setLoading(false);
+            setInitialLoad(false);
         }
-        setLoading(false);
     };
 
     const openProfile = (profile: any) => {
