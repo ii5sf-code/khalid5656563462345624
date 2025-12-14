@@ -1,55 +1,29 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, SafeAreaView, Dimensions, Alert, Modal } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, SafeAreaView, Dimensions, Alert } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { theme } from '../../../shared/theme/theme';
 import { COUNTRIES, INTERESTS_DATA, HEALTH_STATUS_DATA, SKIN_TONE_DATA } from '../../../shared/types/user';
 import { api } from '../../../shared/services/api';
 import { useAuthStore } from '../../auth/store/authStore';
+import { UserOptionsModal } from '../../../shared/components/UserOptionsModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export const ProfileViewScreen = () => {
     const params = useLocalSearchParams();
     const { token } = useAuthStore();
-    const [showReportModal, setShowReportModal] = useState(false);
+    const [showOptionsModal, setShowOptionsModal] = useState(false);
     
     // Parse user data from params
     const user = params.user ? JSON.parse(params.user as string) : null;
 
-    const handleBlock = async () => {
-        Alert.alert(
-            "حظر المستخدم",
-            `هل أنت متأكد من حظر ${user?.name}؟ لن تراه مرة أخرى.`,
-            [
-                { text: "إلغاء", style: "cancel" },
-                {
-                    text: "حظر",
-                    style: "destructive",
-                    onPress: async () => {
-                        try {
-                            await api.post(`/users/block/${user.id}?token=${token}`);
-                            Alert.alert("تم", "تم حظر المستخدم بنجاح");
-                            router.back();
-                        } catch (e) {
-                            Alert.alert("خطأ", "فشل في حظر المستخدم");
-                        }
-                    }
-                }
-            ]
-        );
-    };
-
-    const handleReport = async (reason: string) => {
+    const handleAddFavorite = async () => {
         try {
-            await api.post(`/users/report?token=${token}`, {
-                reported_user_id: user.id,
-                reason: reason
-            });
-            setShowReportModal(false);
-            Alert.alert("شكراً", "تم إرسال البلاغ وسيتم مراجعته");
+            await api.post(`/favorites/add?token=${token}`, { user_id: user.id });
+            Alert.alert('تم', 'تمت الإضافة للمفضلة ⭐');
         } catch (e) {
-            Alert.alert("خطأ", "فشل في إرسال البلاغ");
+            Alert.alert('خطأ', 'فشل في الإضافة للمفضلة');
         }
     };
 
@@ -88,29 +62,9 @@ export const ProfileViewScreen = () => {
                     style={styles.reportButton}
                     hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
                     activeOpacity={0.6}
-                    onPress={() => {
-                        console.log('Report button pressed');
-                        Alert.alert(
-                            "الخيارات",
-                            `ماذا تريد أن تفعل مع ${user?.name}؟`,
-                            [
-                                { text: "إلغاء", style: "cancel" },
-                                { 
-                                    text: "🚫 حظر", 
-                                    style: "destructive",
-                                    onPress: handleBlock
-                                },
-                                { 
-                                    text: "⚠️ إبلاغ", 
-                                    onPress: () => setShowReportModal(true)
-                                }
-                            ]
-                        );
-                    }}
+                    onPress={() => setShowOptionsModal(true)}
                 >
-                    <View style={styles.reportIconContainer}>
-                        <Ionicons name="ellipsis-vertical" size={22} color="#000" />
-                    </View>
+                    <Ionicons name="ellipsis-vertical" size={22} color="#000" />
                 </TouchableOpacity>
             </View>
 
@@ -247,6 +201,14 @@ export const ProfileViewScreen = () => {
                     <Ionicons name="close" size={32} color="#FF4458" />
                 </TouchableOpacity>
                 
+                {/* Favorite Button */}
+                <TouchableOpacity 
+                    style={[styles.actionBtn, styles.favoriteBtn]} 
+                    onPress={handleAddFavorite}
+                >
+                    <Ionicons name="star" size={28} color="#FFD700" />
+                </TouchableOpacity>
+                
                 <TouchableOpacity 
                     style={[styles.actionBtn, styles.messageBtn]} 
                     onPress={() => {
@@ -266,6 +228,16 @@ export const ProfileViewScreen = () => {
                     <Ionicons name="heart" size={32} color="#4CD964" />
                 </TouchableOpacity>
             </View>
+
+            {/* Options Modal */}
+            <UserOptionsModal
+                visible={showOptionsModal}
+                onClose={() => setShowOptionsModal(false)}
+                user={user}
+                onBlock={() => router.back()}
+                showChat={true}
+                showFavorite={true}
+            />
         </SafeAreaView>
     );
 };
@@ -295,9 +267,6 @@ const styles = StyleSheet.create({
     reportButton: {
         padding: 12,
         marginRight: -4,
-    },
-    reportIconContainer: {
-        padding: 8,
     },
     content: {
         paddingBottom: 20,
@@ -414,17 +383,17 @@ const styles = StyleSheet.create({
         right: 0,
         flexDirection: 'row',
         justifyContent: 'center',
-        gap: 40,
-        paddingVertical: 20,
+        gap: 20,
+        paddingVertical: 16,
         paddingBottom: 30,
         backgroundColor: '#fff',
         borderTopWidth: 1,
         borderTopColor: '#eee',
     },
     actionBtn: {
-        width: 70,
-        height: 70,
-        borderRadius: 35,
+        width: 60,
+        height: 60,
+        borderRadius: 30,
         justifyContent: 'center',
         alignItems: 'center',
         backgroundColor: '#fff',
@@ -437,6 +406,10 @@ const styles = StyleSheet.create({
     passBtn: {
         borderWidth: 2,
         borderColor: '#FF4458',
+    },
+    favoriteBtn: {
+        borderWidth: 2,
+        borderColor: '#FFD700',
     },
     messageBtn: {
         borderWidth: 2,
