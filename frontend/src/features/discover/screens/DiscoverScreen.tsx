@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, StyleSheet, Dimensions, Image, TouchableOpacity, SafeAreaView, Animated, PanResponder, ActivityIndicator, Platform } from 'react-native';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import { View, Text, StyleSheet, Dimensions, Image, TouchableOpacity, SafeAreaView, Animated, PanResponder, ActivityIndicator, Modal, ScrollView } from 'react-native';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../../../shared/theme/theme';
 import { useAuthStore } from '../../auth/store/authStore';
@@ -8,17 +8,18 @@ import { useDiscoverStore } from '../store/discoverStore';
 import { FilterModal } from '../components/FilterModal';
 import { MatchModal } from '../components/MatchModal';
 import { COUNTRIES, HEALTH_STATUS_DATA, SKIN_TONE_DATA } from '../../../shared/types/user';
-import { VerificationBadge, getBadgeIcon } from '../../../shared/components/VerificationBadge';
 import { router } from 'expo-router';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 120;
+const SWIPE_UP_THRESHOLD = -80;
 
 export const DiscoverScreen = () => {
     const { user } = useAuthStore();
     const { recommendations, loading, fetchRecommendations, swipe, match, clearMatch } = useDiscoverStore();
     const [currentIndex, setCurrentIndex] = useState(0);
     const [showFilters, setShowFilters] = useState(false);
+    const [showFullImage, setShowFullImage] = useState(false);
 
     const position = useRef(new Animated.ValueXY()).current;
 
@@ -30,18 +31,26 @@ export const DiscoverScreen = () => {
         PanResponder.create({
             onStartShouldSetPanResponder: () => false,
             onMoveShouldSetPanResponder: (_, gesture) => {
-                // Only capture horizontal swipes, not taps
-                return Math.abs(gesture.dx) > 10 || Math.abs(gesture.dy) > 10;
+                return Math.abs(gesture.dx) > 15 || Math.abs(gesture.dy) > 15;
             },
             onPanResponderMove: (_, gesture) => {
                 position.setValue({ x: gesture.dx, y: gesture.dy });
             },
             onPanResponderRelease: (_, gesture) => {
+                // Swipe Right = Like
                 if (gesture.dx > SWIPE_THRESHOLD) {
                     swipeRight();
-                } else if (gesture.dx < -SWIPE_THRESHOLD) {
+                } 
+                // Swipe Left = Pass
+                else if (gesture.dx < -SWIPE_THRESHOLD) {
                     swipeLeft();
-                } else {
+                }
+                // Swipe Up = Open Profile
+                else if (gesture.dy < SWIPE_UP_THRESHOLD) {
+                    Animated.spring(position, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start();
+                    openProfile();
+                }
+                else {
                     Animated.spring(position, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start();
                 }
             },
@@ -70,14 +79,26 @@ export const DiscoverScreen = () => {
     };
 
     const currentProfile = recommendations && recommendations.length > currentIndex ? recommendations[currentIndex] : null;
-    const cardRotate = position.x.interpolate({ inputRange: [-SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2], outputRange: ['-10deg', '0deg', '10deg'] });
+    const cardRotate = position.x.interpolate({ inputRange: [-SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2], outputRange: ['-8deg', '0deg', '8deg'] });
     const likeOpacity = position.x.interpolate({ inputRange: [0, SWIPE_THRESHOLD], outputRange: [0, 1] });
     const nopeOpacity = position.x.interpolate({ inputRange: [-SWIPE_THRESHOLD, 0], outputRange: [1, 0] });
+
+    const openProfile = () => {
+        if (currentProfile) {
+            router.push({
+                pathname: '/profile-view',
+                params: { user: JSON.stringify(currentProfile) }
+            });
+        }
+    };
 
     if (loading && recommendations.length === 0) {
         return (
             <SafeAreaView style={styles.container}>
-                <ActivityIndicator size="large" color={theme.colors.primary} />
+                <View style={styles.loadingContainer}>
+                    <ActivityIndicator size="large" color={theme.colors.primary} />
+                    <Text style={styles.loadingText}>جاري البحث...</Text>
+                </View>
             </SafeAreaView>
         );
     }
@@ -86,11 +107,12 @@ export const DiscoverScreen = () => {
         return (
             <SafeAreaView style={styles.container}>
                 <View style={styles.emptyContainer}>
-                    <MaterialCommunityIcons name="cards-heart-outline" size={80} color={theme.colors.textLight} />
-                    <Text style={styles.emptyTitle}>No more profiles</Text>
-                    <Text style={styles.emptySubtitle}>Adjust your filters or check back later</Text>
-                    <TouchableOpacity style={styles.filterButton} onPress={() => setShowFilters(true)}>
-                        <Text style={styles.filterButtonText}>Adjust Filters</Text>
+                    <MaterialCommunityIcons name="cards-heart-outline" size={100} color={theme.colors.textLight} />
+                    <Text style={styles.emptyTitle}>لا يوجد ملفات</Text>
+                    <Text style={styles.emptySubtitle}>عدّل الفلاتر أو عد لاحقاً</Text>
+                    <TouchableOpacity style={styles.filterBtn} onPress={() => setShowFilters(true)}>
+                        <Ionicons name="options" size={20} color="#fff" />
+                        <Text style={styles.filterBtnText}>تعديل الفلاتر</Text>
                     </TouchableOpacity>
                 </View>
             </SafeAreaView>
@@ -98,136 +120,135 @@ export const DiscoverScreen = () => {
     }
 
     const countryFlag = COUNTRIES.find(c => c.name === currentProfile.country)?.flag || '🌍';
-    const healthIcon = HEALTH_STATUS_DATA.find(h => h.value === currentProfile.health_status)?.icon || '';
     const skinIcon = SKIN_TONE_DATA.find(s => s.value === currentProfile.skin_tone)?.icon || '';
 
-    const openProfile = () => {
-        router.push({
-            pathname: '/profile-view',
-            params: { user: JSON.stringify(currentProfile) }
-        });
-    };
-
     return (
-        <SafeAreaView style={styles.container}>
-            {/* Header */}
-            <View style={styles.header}>
-                <Image source={require('../../../../assets/images/icon.png')} style={styles.logo} resizeMode="contain" />
-                <TouchableOpacity onPress={() => setShowFilters(true)} style={styles.filterIcon}>
-                    <Ionicons name="options" size={26} color={theme.colors.text} />
-                </TouchableOpacity>
-            </View>
-
-            {/* Card Container - Full Screen */}
-            <View style={styles.cardContainer}>
-                <Animated.View
-                    style={[styles.card, { transform: [{ translateX: position.x }, { translateY: position.y }, { rotate: cardRotate }] }]}
-                    {...panResponder.panHandlers}
+        <View style={styles.container}>
+            {/* Full Screen Card */}
+            <Animated.View
+                style={[styles.fullCard, { transform: [{ translateX: position.x }, { translateY: position.y }, { rotate: cardRotate }] }]}
+                {...panResponder.panHandlers}
+            >
+                {/* Background Image */}
+                <TouchableOpacity 
+                    activeOpacity={1} 
+                    style={styles.imageContainer}
+                    onPress={() => setShowFullImage(true)}
                 >
-                    {/* Full Screen Image */}
                     <Image
-                        source={{ uri: currentProfile.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentProfile.name)}&size=600&background=random` }}
-                        style={styles.cardImage}
+                        source={{ uri: currentProfile.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentProfile.name)}&size=800&background=random` }}
+                        style={styles.fullImage}
                     />
+                </TouchableOpacity>
 
-                    {/* LIKE Overlay */}
-                    <Animated.View style={[styles.overlayLabel, styles.likeLabel, { opacity: likeOpacity }]}>
-                        <Text style={styles.overlayText}>LIKE</Text>
-                    </Animated.View>
+                {/* Top Bar - Filter */}
+                <SafeAreaView style={styles.topBar}>
+                    <View style={styles.topBarContent}>
+                        <Text style={styles.logoText}>HalalVoice</Text>
+                        <TouchableOpacity onPress={() => setShowFilters(true)} style={styles.filterIconBtn}>
+                            <Ionicons name="options" size={24} color="#fff" />
+                        </TouchableOpacity>
+                    </View>
+                </SafeAreaView>
 
-                    {/* NOPE Overlay */}
-                    <Animated.View style={[styles.overlayLabel, styles.nopeLabel, { opacity: nopeOpacity }]}>
-                        <Text style={[styles.overlayText, { color: '#FF4458' }]}>NOPE</Text>
-                    </Animated.View>
+                {/* LIKE/NOPE Overlays */}
+                <Animated.View style={[styles.overlayLabel, styles.likeLabel, { opacity: likeOpacity }]}>
+                    <Text style={styles.likeText}>LIKE</Text>
+                </Animated.View>
+                <Animated.View style={[styles.overlayLabel, styles.nopeLabel, { opacity: nopeOpacity }]}>
+                    <Text style={styles.nopeText}>NOPE</Text>
+                </Animated.View>
 
-                    {/* Info Overlay - Bottom with Gradient */}
-                    <TouchableOpacity onPress={openProfile} style={styles.infoOverlayTouchable} activeOpacity={0.95}>
-                        <LinearGradient
-                            colors={['transparent', 'rgba(0,0,0,0.5)', 'rgba(0,0,0,0.85)', 'rgba(0,0,0,0.95)']}
-                            locations={[0, 0.3, 0.6, 1]}
-                            style={styles.infoGradient}
-                        >
-                            {/* Top Info Tags */}
-                            <View style={styles.topTags}>
-                                <View style={styles.tagPill}>
-                                    <Text style={styles.tagText}>{countryFlag} {currentProfile.country}</Text>
-                                </View>
-                                {currentProfile.employment && (
-                                    <View style={styles.tagPill}>
-                                        <Ionicons name="briefcase" size={14} color="#fff" />
-                                        <Text style={styles.tagText}>{currentProfile.job_title || currentProfile.employment}</Text>
+                {/* Bottom Info + Buttons */}
+                <LinearGradient
+                    colors={['transparent', 'rgba(0,0,0,0.4)', 'rgba(0,0,0,0.85)']}
+                    locations={[0, 0.3, 1]}
+                    style={styles.bottomGradient}
+                >
+                    {/* User Info */}
+                    <TouchableOpacity onPress={openProfile} activeOpacity={0.9}>
+                        <View style={styles.userInfoSection}>
+                            <View style={styles.nameRow}>
+                                <Text style={styles.userName}>{currentProfile.name}, {currentProfile.age}</Text>
+                                {currentProfile.subscription_tier && currentProfile.subscription_tier !== 'Basic' && (
+                                    <View style={styles.verifiedBadge}>
+                                        <Text style={styles.verifiedText}>
+                                            {currentProfile.subscription_tier === 'Super VIP' ? '👑' : '💎'}
+                                        </Text>
                                     </View>
                                 )}
                             </View>
-
-                            {/* Main Info */}
-                            <View style={styles.mainInfo}>
-                                <Text style={styles.nameText}>{currentProfile.name}, {currentProfile.age}</Text>
-                                <View style={styles.locationRow}>
-                                    <Ionicons name="location" size={16} color="#fff" />
-                                    <Text style={styles.locationText}>{currentProfile.city}, {currentProfile.country}</Text>
-                                </View>
+                            
+                            <View style={styles.locationRow}>
+                                <Ionicons name="location-sharp" size={16} color="rgba(255,255,255,0.9)" />
+                                <Text style={styles.locationText}>{currentProfile.city}, {currentProfile.country} {countryFlag}</Text>
                             </View>
 
-                            {/* Info Pills Row - All Important Info */}
-                            <View style={styles.infoPillsRow}>
+                            {/* Quick Info Pills */}
+                            <View style={styles.quickInfo}>
                                 {currentProfile.religion && (
                                     <View style={styles.infoPill}>
-                                        <Text style={styles.infoPillText}>🕌 {currentProfile.religion}</Text>
+                                        <Text style={styles.pillText}>🕌 {currentProfile.religion}</Text>
                                     </View>
                                 )}
                                 {currentProfile.marital_status && (
                                     <View style={styles.infoPill}>
-                                        <Text style={styles.infoPillText}>💍 {currentProfile.marital_status}</Text>
+                                        <Text style={styles.pillText}>💍 {currentProfile.marital_status}</Text>
                                     </View>
                                 )}
                                 {currentProfile.height && (
                                     <View style={styles.infoPill}>
-                                        <Text style={styles.infoPillText}>📏 {currentProfile.height}cm</Text>
-                                    </View>
-                                )}
-                                {currentProfile.skin_tone && (
-                                    <View style={styles.infoPill}>
-                                        <Text style={styles.infoPillText}>{skinIcon} {currentProfile.skin_tone}</Text>
-                                    </View>
-                                )}
-                                {currentProfile.health_status && (
-                                    <View style={[styles.infoPill, currentProfile.health_status !== 'Healthy' && styles.warningPill]}>
-                                        <Text style={styles.infoPillText}>{healthIcon} {currentProfile.health_status}</Text>
+                                        <Text style={styles.pillText}>📏 {currentProfile.height}cm</Text>
                                     </View>
                                 )}
                             </View>
 
-                            {/* Bio */}
-                            {currentProfile.bio && (
-                                <Text style={styles.bioText} numberOfLines={2}>{currentProfile.bio}</Text>
-                            )}
-                            
-                            {/* Tap to view profile hint */}
-                            <Text style={styles.tapHint}>👆 اضغط لعرض الملف الكامل</Text>
-                        </LinearGradient>
+                            {/* Swipe Up Hint */}
+                            <View style={styles.swipeHint}>
+                                <Ionicons name="chevron-up" size={20} color="rgba(255,255,255,0.6)" />
+                                <Text style={styles.hintText}>اسحب للأعلى لعرض الملف</Text>
+                            </View>
+                        </View>
                     </TouchableOpacity>
-                </Animated.View>
-            </View>
 
-            {/* Action Buttons - Only Pass and Like */}
-            <View style={styles.actionsContainer}>
-                <TouchableOpacity style={[styles.actionButton, styles.nopeButton]} onPress={swipeLeft}>
-                    <Ionicons name="close" size={36} color="#FF4458" />
-                </TouchableOpacity>
+                    {/* Action Buttons - Inside the card */}
+                    <View style={styles.actionButtons}>
+                        <TouchableOpacity style={styles.actionBtn} onPress={swipeLeft}>
+                            <View style={[styles.btnCircle, styles.passCircle]}>
+                                <Ionicons name="close" size={35} color="#FF4458" />
+                            </View>
+                        </TouchableOpacity>
 
-                <TouchableOpacity style={[styles.actionButton, styles.likeButton]} onPress={swipeRight}>
-                    <Ionicons name="heart" size={36} color="#4CD964" />
-                </TouchableOpacity>
-            </View>
+                        <TouchableOpacity style={styles.actionBtn} onPress={swipeRight}>
+                            <View style={[styles.btnCircle, styles.likeCircle]}>
+                                <Ionicons name="heart" size={32} color="#4CD964" />
+                            </View>
+                        </TouchableOpacity>
+                    </View>
+                </LinearGradient>
+            </Animated.View>
 
+            {/* Full Image Modal */}
+            <Modal visible={showFullImage} transparent animationType="fade">
+                <View style={styles.fullImageModal}>
+                    <TouchableOpacity style={styles.closeFullImage} onPress={() => setShowFullImage(false)}>
+                        <Ionicons name="close-circle" size={40} color="#fff" />
+                    </TouchableOpacity>
+                    <Image
+                        source={{ uri: currentProfile.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentProfile.name)}&size=800&background=random` }}
+                        style={styles.fullImageView}
+                        resizeMode="contain"
+                    />
+                </View>
+            </Modal>
+
+            {/* Filter Modal */}
             <FilterModal
                 visible={showFilters}
                 onClose={() => setShowFilters(false)}
                 filters={user?.preferences || { age_min: 18, age_max: 50, preferred_religions: [], preferred_sects: [], preferred_countries: [], preferred_nationalities: [] }}
                 onApply={(filters) => {
                     setShowFilters(false);
-                    // Apply filters
                 }}
             />
 
@@ -238,194 +259,193 @@ export const DiscoverScreen = () => {
                 currentUser={user}
                 onClose={clearMatch}
             />
-        </SafeAreaView>
+        </View>
     );
 };
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f5f5f5',
-    },
-    header: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingVertical: 10,
-        backgroundColor: '#fff',
-    },
-    logo: {
-        width: 120,
-        height: 35,
-    },
-    filterIcon: {
-        padding: 8,
-    },
-    cardContainer: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingHorizontal: 10,
-        paddingBottom: 10,
-    },
-    card: {
-        width: SCREEN_WIDTH - 20,
-        height: SCREEN_HEIGHT * 0.68,
-        borderRadius: 20,
-        overflow: 'hidden',
         backgroundColor: '#000',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.3,
-        shadowRadius: 20,
-        elevation: 10,
     },
-    cardImage: {
+    loadingContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    loadingText: {
+        marginTop: 15,
+        color: theme.colors.textSecondary,
+        fontSize: 16,
+    },
+    fullCard: {
+        flex: 1,
+        position: 'relative',
+    },
+    imageContainer: {
+        flex: 1,
+    },
+    fullImage: {
         width: '100%',
         height: '100%',
         resizeMode: 'cover',
     },
-    overlayLabel: {
+    topBar: {
         position: 'absolute',
-        top: 50,
-        padding: 10,
-        borderWidth: 4,
-        borderRadius: 10,
-    },
-    likeLabel: {
-        right: 30,
-        borderColor: '#4CD964',
-    },
-    nopeLabel: {
-        left: 30,
-        borderColor: '#FF4458',
-    },
-    overlayText: {
-        fontSize: 32,
-        fontWeight: 'bold',
-        color: '#4CD964',
-    },
-    infoOverlayTouchable: {
-        position: 'absolute',
-        bottom: 0,
+        top: 0,
         left: 0,
         right: 0,
-        zIndex: 10,
+        zIndex: 100,
     },
-    infoGradient: {
-        paddingTop: 80,
-        paddingBottom: 20,
-        paddingHorizontal: 20,
-    },
-    topTags: {
+    topBarContent: {
         flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 8,
-        marginBottom: 12,
-    },
-    tagPill: {
-        flexDirection: 'row',
+        justifyContent: 'space-between',
         alignItems: 'center',
-        backgroundColor: 'rgba(255,255,255,0.2)',
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 20,
-        gap: 6,
+        paddingHorizontal: 20,
+        paddingTop: 10,
+        paddingBottom: 10,
     },
-    tagText: {
-        color: '#fff',
-        fontSize: 13,
-        fontWeight: '600',
-    },
-    mainInfo: {
-        marginBottom: 10,
-    },
-    nameText: {
-        fontSize: 32,
+    logoText: {
+        fontSize: 24,
         fontWeight: 'bold',
         color: '#fff',
         textShadowColor: 'rgba(0,0,0,0.5)',
         textShadowOffset: { width: 1, height: 1 },
         textShadowRadius: 5,
     },
+    filterIconBtn: {
+        padding: 10,
+        backgroundColor: 'rgba(0,0,0,0.3)',
+        borderRadius: 25,
+    },
+    overlayLabel: {
+        position: 'absolute',
+        top: 100,
+        paddingHorizontal: 15,
+        paddingVertical: 8,
+        borderWidth: 4,
+        borderRadius: 10,
+        zIndex: 50,
+    },
+    likeLabel: {
+        right: 30,
+        borderColor: '#4CD964',
+        transform: [{ rotate: '15deg' }],
+    },
+    nopeLabel: {
+        left: 30,
+        borderColor: '#FF4458',
+        transform: [{ rotate: '-15deg' }],
+    },
+    likeText: {
+        fontSize: 36,
+        fontWeight: 'bold',
+        color: '#4CD964',
+    },
+    nopeText: {
+        fontSize: 36,
+        fontWeight: 'bold',
+        color: '#FF4458',
+    },
+    bottomGradient: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        paddingTop: 100,
+        paddingBottom: 100, // Space for tab bar
+        paddingHorizontal: 20,
+    },
+    userInfoSection: {
+        marginBottom: 20,
+    },
+    nameRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+    },
+    userName: {
+        fontSize: 34,
+        fontWeight: 'bold',
+        color: '#fff',
+        textShadowColor: 'rgba(0,0,0,0.5)',
+        textShadowOffset: { width: 1, height: 1 },
+        textShadowRadius: 5,
+    },
+    verifiedBadge: {
+        backgroundColor: 'rgba(255,215,0,0.3)',
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 10,
+    },
+    verifiedText: {
+        fontSize: 18,
+    },
     locationRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 4,
-        marginTop: 4,
+        gap: 5,
+        marginTop: 5,
     },
     locationText: {
-        color: 'rgba(255,255,255,0.9)',
         fontSize: 16,
+        color: 'rgba(255,255,255,0.9)',
     },
-    infoPillsRow: {
+    quickInfo: {
         flexDirection: 'row',
         flexWrap: 'wrap',
         gap: 8,
-        marginBottom: 10,
+        marginTop: 12,
     },
     infoPill: {
-        backgroundColor: 'rgba(255,255,255,0.15)',
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 15,
+        backgroundColor: 'rgba(255,255,255,0.2)',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 20,
     },
-    infoPillText: {
+    pillText: {
         color: '#fff',
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: '500',
     },
-    warningPill: {
-        backgroundColor: 'rgba(255,193,7,0.3)',
+    swipeHint: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 5,
+        marginTop: 15,
     },
-    bioText: {
-        color: 'rgba(255,255,255,0.85)',
-        fontSize: 14,
-        lineHeight: 20,
-    },
-    tapHint: {
+    hintText: {
         color: 'rgba(255,255,255,0.6)',
-        fontSize: 12,
-        marginTop: 10,
-        textAlign: 'center',
+        fontSize: 13,
     },
-    actionsContainer: {
+    actionButtons: {
         flexDirection: 'row',
         justifyContent: 'center',
-        alignItems: 'center',
-        paddingVertical: 15,
-        gap: 25,
-        backgroundColor: '#fff',
+        gap: 40,
     },
-    actionButton: {
-        width: 60,
-        height: 60,
-        borderRadius: 30,
+    actionBtn: {
+        // wrapper
+    },
+    btnCircle: {
+        width: 70,
+        height: 70,
+        borderRadius: 35,
         justifyContent: 'center',
         alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.15,
-        shadowRadius: 5,
-        elevation: 5,
-    },
-    nopeButton: {
         backgroundColor: '#fff',
-        borderWidth: 2,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 10,
+        elevation: 8,
+    },
+    passCircle: {
+        borderWidth: 3,
         borderColor: '#FF4458',
     },
-    superLikeButton: {
-        width: 50,
-        height: 50,
-        borderRadius: 25,
-        backgroundColor: '#fff',
-        borderWidth: 2,
-        borderColor: '#2196F3',
-    },
-    likeButton: {
-        backgroundColor: '#fff',
-        borderWidth: 2,
+    likeCircle: {
+        borderWidth: 3,
         borderColor: '#4CD964',
     },
     emptyContainer: {
@@ -433,12 +453,13 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         padding: 40,
+        backgroundColor: '#f5f5f5',
     },
     emptyTitle: {
-        fontSize: 24,
+        fontSize: 26,
         fontWeight: 'bold',
         color: theme.colors.text,
-        marginTop: 20,
+        marginTop: 25,
     },
     emptySubtitle: {
         fontSize: 16,
@@ -446,16 +467,35 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginTop: 10,
     },
-    filterButton: {
+    filterBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
         backgroundColor: theme.colors.primary,
-        paddingHorizontal: 30,
-        paddingVertical: 15,
+        paddingHorizontal: 25,
+        paddingVertical: 14,
         borderRadius: 30,
         marginTop: 30,
     },
-    filterButtonText: {
+    filterBtnText: {
         color: '#fff',
         fontWeight: 'bold',
         fontSize: 16,
+    },
+    fullImageModal: {
+        flex: 1,
+        backgroundColor: '#000',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    closeFullImage: {
+        position: 'absolute',
+        top: 50,
+        right: 20,
+        zIndex: 100,
+    },
+    fullImageView: {
+        width: SCREEN_WIDTH,
+        height: SCREEN_HEIGHT,
     },
 });
