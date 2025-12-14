@@ -86,7 +86,10 @@ export const ProfileViewScreen = () => {
                 <Text style={styles.headerTitle}>Profile</Text>
                 <TouchableOpacity 
                     style={styles.reportButton}
+                    hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
+                    activeOpacity={0.6}
                     onPress={() => {
+                        console.log('Report button pressed');
                         Alert.alert(
                             "الخيارات",
                             `ماذا تريد أن تفعل مع ${user?.name}؟`,
@@ -105,7 +108,9 @@ export const ProfileViewScreen = () => {
                         );
                     }}
                 >
-                    <Ionicons name="ellipsis-vertical" size={22} color="#000" />
+                    <View style={styles.reportIconContainer}>
+                        <Ionicons name="ellipsis-vertical" size={22} color="#000" />
+                    </View>
                 </TouchableOpacity>
             </View>
 
