@@ -10,7 +10,8 @@ import {
     MARITAL_STATUS_DATA, MARRIAGE_TYPE_DATA, HAS_CHILDREN_DATA,
     EMPLOYMENT_DATA, EDUCATION_DATA, PERSONALITY_DATA,
     HEIGHT_OPTIONS, WEIGHT_OPTIONS, SKIN_TONE_DATA, LANGUAGES_DATA, FUTURE_PLANS_DATA,
-    HEALTH_STATUS_DATA
+    HEALTH_STATUS_DATA, SMOKING_DATA, DRINKING_DATA, HALAL_FOOD_DATA, HIJAB_DATA,
+    RELIGIOUS_COMMITMENT_DATA, GOOD_CHARACTER_DATA, PERSONALITY_TRAITS_DATA
 } from '../../../shared/types/user';
 import { Ionicons } from '@expo/vector-icons';
 import { SmartPicker } from '../../../shared/components/SmartPicker';
@@ -25,11 +26,12 @@ enum RegisterStep {
     RELIGION = 4,
     MARITAL = 5,
     WORK = 6,
-    PERSONALITY = 7,
-    INTERESTS = 8
+    LIFESTYLE = 7,
+    PERSONALITY = 8,
+    INTERESTS = 9
 }
 
-const TOTAL_STEPS = 9;
+const TOTAL_STEPS = 10;
 
 export const RegisterScreen = () => {
   const [step, setStep] = useState<RegisterStep>(RegisterStep.BASIC_INFO);
