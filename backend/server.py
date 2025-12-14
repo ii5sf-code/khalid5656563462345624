@@ -515,6 +515,26 @@ async def get_matches(token: str):
             })
     return response
 
+# Remove a like (unlike)
+@api_router.post("/likes/remove")
+async def remove_like(swipe_req: SwipeRequest, token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    # Remove the like swipe
+    result = await db.swipes.delete_one({
+        "user_id": current_user["id"],
+        "target_id": swipe_req.target_user_id,
+        "action": "like"
+    })
+    
+    # Also remove the match if it exists
+    await db.matches.delete_one({
+        "users": {"$all": [current_user["id"], swipe_req.target_user_id]}
+    })
+    
+    return {"message": "Like removed successfully", "success": result.deleted_count > 0}
+
 # Get users I liked (Premium feature)
 @api_router.get("/likes/sent")
 async def get_sent_likes(token: str):
