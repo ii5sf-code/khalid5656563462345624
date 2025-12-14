@@ -43,7 +43,7 @@ export const ProfileViewScreen = () => {
     const handleLike = async () => {
         if (!user || !token) return;
         try {
-            await api.post(`/discover/swipe?token=${token}`, { target_id: user.id, action: 'like' });
+            await api.post(`/discover/swipe?token=${token}`, { target_user_id: user.id, action: 'like' });
             Alert.alert('تم', 'تم الإعجاب ❤️');
             router.back();
         } catch (e) {
