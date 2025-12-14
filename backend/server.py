@@ -597,6 +597,177 @@ async def send_message(msg_req: SendMessageRequest, token: str):
     )
     return msg_doc
 
+# ==================== FAVORITES ====================
+
+class FavoriteRequest(BaseModel):
+    user_id: str
+
+@api_router.post("/favorites/add")
+async def add_favorite(req: FavoriteRequest, token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    # Check if already favorited
+    existing = await db.favorites.find_one({
+        "user_id": current_user["id"],
+        "favorite_user_id": req.user_id
+    })
+    
+    if existing:
+        return {"message": "Already in favorites", "success": True}
+    
+    await db.favorites.insert_one({
+        "user_id": current_user["id"],
+        "favorite_user_id": req.user_id,
+        "created_at": datetime.utcnow()
+    })
+    
+    return {"message": "Added to favorites", "success": True}
+
+@api_router.post("/favorites/remove")
+async def remove_favorite(req: FavoriteRequest, token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    await db.favorites.delete_one({
+        "user_id": current_user["id"],
+        "favorite_user_id": req.user_id
+    })
+    
+    return {"message": "Removed from favorites", "success": True}
+
+@api_router.get("/favorites")
+async def get_favorites(token: str):
+    try:
+        email = await get_current_user_email(token)
+        current_user = await db.users.find_one({"email": email})
+        
+        favorites = await db.favorites.find({
+            "user_id": current_user["id"]
+        }).to_list(100)
+        
+        user_ids = [f["favorite_user_id"] for f in favorites]
+        if not user_ids:
+            return {"users": []}
+        
+        users = await db.users.find({"id": {"$in": user_ids}}).to_list(100)
+        
+        result = []
+        for u in users:
+            result.append({
+                "id": u.get("id"),
+                "name": u.get("name"),
+                "age": u.get("age"),
+                "gender": u.get("gender"),
+                "country": u.get("country"),
+                "city": u.get("city"),
+                "religion": u.get("religion"),
+                "avatar": u.get("avatar") or (u.get("photos", [None])[0] if u.get("photos") else None)
+            })
+        
+        return {"users": result}
+    except Exception as e:
+        logger.error(f"Error in get_favorites: {str(e)}")
+        return {"users": []}
+
+# ==================== BLOCK/REPORT ====================
+
+class BlockRequest(BaseModel):
+    user_id: str
+
+class ReportRequest(BaseModel):
+    user_id: str
+    reason: str
+
+@api_router.post("/users/block")
+async def block_user(req: BlockRequest, token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    # Check if already blocked
+    existing = await db.blocked.find_one({
+        "user_id": current_user["id"],
+        "blocked_user_id": req.user_id
+    })
+    
+    if existing:
+        return {"message": "User already blocked", "success": True}
+    
+    await db.blocked.insert_one({
+        "user_id": current_user["id"],
+        "blocked_user_id": req.user_id,
+        "created_at": datetime.utcnow()
+    })
+    
+    # Also remove from matches if exists
+    await db.matches.delete_one({
+        "users": {"$all": [current_user["id"], req.user_id]}
+    })
+    
+    # Remove from favorites
+    await db.favorites.delete_one({
+        "user_id": current_user["id"],
+        "favorite_user_id": req.user_id
+    })
+    
+    return {"message": "User blocked successfully", "success": True}
+
+@api_router.post("/users/unblock")
+async def unblock_user(req: BlockRequest, token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    await db.blocked.delete_one({
+        "user_id": current_user["id"],
+        "blocked_user_id": req.user_id
+    })
+    
+    return {"message": "User unblocked", "success": True}
+
+@api_router.get("/users/blocked")
+async def get_blocked_users(token: str):
+    try:
+        email = await get_current_user_email(token)
+        current_user = await db.users.find_one({"email": email})
+        
+        blocked = await db.blocked.find({
+            "user_id": current_user["id"]
+        }).to_list(100)
+        
+        user_ids = [b["blocked_user_id"] for b in blocked]
+        if not user_ids:
+            return {"users": []}
+        
+        users = await db.users.find({"id": {"$in": user_ids}}).to_list(100)
+        
+        result = []
+        for u in users:
+            result.append({
+                "id": u.get("id"),
+                "name": u.get("name"),
+                "avatar": u.get("avatar")
+            })
+        
+        return {"users": result}
+    except Exception as e:
+        logger.error(f"Error getting blocked users: {str(e)}")
+        return {"users": []}
+
+@api_router.post("/users/report")
+async def report_user(req: ReportRequest, token: str):
+    email = await get_current_user_email(token)
+    current_user = await db.users.find_one({"email": email})
+    
+    await db.reports.insert_one({
+        "reporter_id": current_user["id"],
+        "reported_user_id": req.user_id,
+        "reason": req.reason,
+        "created_at": datetime.utcnow(),
+        "status": "pending"
+    })
+    
+    return {"message": "Report submitted successfully", "success": True}
+
 app.include_router(api_router)
 
 @app.on_event("shutdown")
