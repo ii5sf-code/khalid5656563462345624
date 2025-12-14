@@ -171,6 +171,20 @@ export const MatchesScreen = () => {
                     <Text style={styles.userName}>{item.name}, {item.age}</Text>
                     <Text style={styles.userLocation}>{flag} {item.city}</Text>
                 </View>
+                
+                {/* Remove Button - only show for liked and favorites tabs */}
+                {(activeTab === 'liked' || activeTab === 'favorites') && (
+                    <TouchableOpacity 
+                        style={styles.removeBtn}
+                        onPress={() => activeTab === 'liked' 
+                            ? handleUnlike(item.id, item.name)
+                            : handleRemoveFavorite(item.id, item.name)
+                        }
+                    >
+                        <Ionicons name="close-circle" size={28} color="#FF4458" />
+                    </TouchableOpacity>
+                )}
+                
                 {activeTab === 'favorites' && (
                     <View style={styles.favoriteIcon}>
                         <Ionicons name="star" size={20} color="#FFD700" />
