@@ -341,6 +341,7 @@ async def seed_users():
     names = ["Ahmed", "Sarah", "Mohammed", "Fatima", "Ali", "Zainab", "Omar", "Aisha", "Yusuf", "Mariam"]
     countries = ["United Kingdom", "United Arab Emirates", "United States", "Egypt", "Canada"]
     cities = ["London", "Dubai", "New York", "Cairo", "Toronto"]
+    created_users = []
     
     for i, name in enumerate(names):
         gender = "Male" if i % 2 == 0 else "Female"
