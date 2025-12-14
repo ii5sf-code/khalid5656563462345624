@@ -395,6 +395,7 @@ export interface User {
   
   // Appearance
   height?: number;
+  weight?: number;
   skin_tone?: string;
   
   // Health
@@ -411,6 +412,15 @@ export interface User {
   interests: string[];
   bio?: string;
   
+  // Lifestyle (NEW)
+  smoking?: string;
+  drinking?: string;
+  halal_food?: string;
+  hijab?: string;
+  religious_commitment?: string;
+  good_character?: string[];
+  personality_traits?: string[];
+  
   // Media
   avatar?: string;
   photos?: string[];
@@ -421,10 +431,6 @@ export interface User {
   subscription_expiry: string; 
 
   preferences?: Preferences;
-  
-  // Habits
-  smoking?: string;
-  drinking?: string;
 }
 
 export interface AuthResponse {
