@@ -296,6 +296,9 @@ const styles = StyleSheet.create({
         padding: 12,
         marginRight: -4,
     },
+    reportIconContainer: {
+        padding: 8,
+    },
     content: {
         paddingBottom: 20,
     },
