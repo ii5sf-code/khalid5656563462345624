@@ -539,19 +539,12 @@ async def get_sent_likes(token: str):
             
         users = await db.users.find({"id": {"$in": user_ids}}).to_list(100)
         
-        # Convert to proper format (exclude MongoDB _id)
+        # Convert to proper format with ALL fields
         result = []
         for u in users:
-            result.append({
-                "id": u.get("id"),
-                "name": u.get("name"),
-                "age": u.get("age"),
-                "gender": u.get("gender"),
-                "country": u.get("country"),
-                "city": u.get("city"),
-                "religion": u.get("religion"),
-                "avatar": u.get("avatar") or (u.get("photos", [None])[0] if u.get("photos") else None)
-            })
+            user_data = {k: v for k, v in u.items() if k != "_id" and k != "hashed_password"}
+            user_data["avatar"] = u.get("avatar") or (u.get("photos", [None])[0] if u.get("photos") else None)
+            result.append(user_data)
         
         return {"users": result}
     except Exception as e:
