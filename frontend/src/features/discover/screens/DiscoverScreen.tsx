@@ -210,18 +210,14 @@ export const DiscoverScreen = () => {
                 </Animated.View>
             </View>
 
-            {/* Action Buttons */}
+            {/* Action Buttons - Only Pass and Like */}
             <View style={styles.actionsContainer}>
                 <TouchableOpacity style={[styles.actionButton, styles.nopeButton]} onPress={swipeLeft}>
-                    <Ionicons name="close" size={32} color="#FF4458" />
-                </TouchableOpacity>
-
-                <TouchableOpacity style={[styles.actionButton, styles.superLikeButton]} onPress={() => handleSwipe('like')}>
-                    <FontAwesome5 name="star" size={24} color="#2196F3" />
+                    <Ionicons name="close" size={36} color="#FF4458" />
                 </TouchableOpacity>
 
                 <TouchableOpacity style={[styles.actionButton, styles.likeButton]} onPress={swipeRight}>
-                    <Ionicons name="heart" size={32} color="#4CD964" />
+                    <Ionicons name="heart" size={36} color="#4CD964" />
                 </TouchableOpacity>
             </View>
 
