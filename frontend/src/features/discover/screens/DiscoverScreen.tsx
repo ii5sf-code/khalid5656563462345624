@@ -79,13 +79,19 @@ export const DiscoverScreen = () => {
 
     const handleAddToFavorites = async () => {
         const profile = recommendations[currentIndex];
-        if (!profile || !token) return;
+        console.log('handleAddToFavorites called', profile?.id, token ? 'has token' : 'no token');
+        if (!profile || !token) {
+            console.log('Missing profile or token');
+            return;
+        }
         try {
-            await axios.post(`${API_URL}/api/favorites/add?token=${token}`, { user_id: profile.id });
+            console.log('Sending favorite request...');
+            const response = await axios.post(`${API_URL}/api/favorites/add?token=${token}`, { user_id: profile.id });
+            console.log('Favorite response:', response.data);
             setIsFavorite(true);
             Alert.alert('تم ✨', 'تمت الإضافة للمفضلة');
-        } catch (e) {
-            console.log('Error adding to favorites', e);
+        } catch (e: any) {
+            console.log('Error adding to favorites', e?.response?.data || e.message);
             Alert.alert('خطأ', 'فشل في الإضافة للمفضلة');
         }
     };
