@@ -34,7 +34,7 @@ export default function TabLayout() {
         }}
       />
       
-      {/* 2. Matches */}
+      {/* 2. Matches/Likes */}
       <Tabs.Screen
         name="matches"
         options={{
@@ -63,22 +63,7 @@ export default function TabLayout() {
         }}
       />
 
-      {/* 4. Favorites */}
-      <Tabs.Screen
-        name="favorites"
-        options={{
-          title: 'المفضلة',
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons 
-              name={focused ? "star" : "star-outline"} 
-              size={24} 
-              color={focused ? '#FFD700' : color} 
-            />
-          ),
-        }}
-      />
-
-      {/* 5. Chat */}
+      {/* 4. Chat */}
       <Tabs.Screen
         name="chat"
         options={{
@@ -93,7 +78,7 @@ export default function TabLayout() {
         }}
       />
 
-      {/* 6. Menu / Profile */}
+      {/* 5. Menu / Profile */}
       <Tabs.Screen
         name="index"
         options={{
@@ -109,6 +94,7 @@ export default function TabLayout() {
       />
       
       {/* Hidden Screens */}
+      <Tabs.Screen name="favorites" options={{ href: null }} />
       <Tabs.Screen name="jamaa" options={{ href: null }} />
       <Tabs.Screen name="activity" options={{ href: null }} />
       <Tabs.Screen name="marriage" options={{ href: null }} />
