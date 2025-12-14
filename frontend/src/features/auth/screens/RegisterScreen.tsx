@@ -74,6 +74,15 @@ export const RegisterScreen = () => {
   const [jobTitle, setJobTitle] = useState('');
   const [education, setEducation] = useState<Education>(Education.BACHELORS);
   
+  // Lifestyle
+  const [smoking, setSmoking] = useState('');
+  const [drinking, setDrinking] = useState('');
+  const [halalFood, setHalalFood] = useState('');
+  const [hijab, setHijab] = useState('');
+  const [religiousCommitment, setReligiousCommitment] = useState('');
+  const [selectedGoodCharacter, setSelectedGoodCharacter] = useState<string[]>([]);
+  const [selectedPersonalityTraits, setSelectedPersonalityTraits] = useState<string[]>([]);
+
   // Personality
   const [personality, setPersonality] = useState<Personality>(Personality.AMBIVERT);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>(['Arabic', 'English']);
