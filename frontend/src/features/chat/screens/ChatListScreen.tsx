@@ -133,6 +133,9 @@ export const ChatListScreen = ({ type }: { type: 'matches' | 'chats' }) => {
                 <FlatList
                     data={matches}
                     keyExtractor={(item) => item.id}
+                    refreshControl={
+                        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />
+                    }
                     renderItem={({ item }) => {
                         const flag = COUNTRIES.find(c => c.name === item.user?.country)?.flag || '🌍';
                         return (
