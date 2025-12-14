@@ -147,7 +147,13 @@ export const ChatScreen = () => {
                     </View>
                 </TouchableOpacity>
                 
-                <View style={{ width: 40 }} />
+                <TouchableOpacity 
+                    style={styles.optionsButton}
+                    hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
+                    onPress={() => setShowOptionsModal(true)}
+                >
+                    <Ionicons name="ellipsis-vertical" size={22} color="#000" />
+                </TouchableOpacity>
             </View>
 
             {/* Messages */}
