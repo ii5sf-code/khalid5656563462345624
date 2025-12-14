@@ -628,7 +628,8 @@ async def send_message(msg_req: SendMessageRequest, token: str):
     email = await get_current_user_email(token)
     current_user = await db.users.find_one({"email": email})
     
-    if current_user.get("subscription_tier") == SubscriptionTier.BASIC.value:
+    # Check message limit for Basic users (3 per day per conversation)
+    if current_user.get("subscription_tier") == SubscriptionTier.BASIC.value and not current_user.get("is_trial"):
         today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
         match_msg_count = await db.messages.count_documents({
             "sender_id": current_user["id"],
@@ -636,7 +637,10 @@ async def send_message(msg_req: SendMessageRequest, token: str):
             "timestamp": {"$gte": today}
         })
         if match_msg_count >= 3:
-             pass 
+            raise HTTPException(
+                status_code=403, 
+                detail="لقد وصلت للحد الأقصى من الرسائل اليومية (3 رسائل). قم بالترقية للرسائل غير المحدودة!"
+            ) 
 
     # Create match if it doesn't exist (allows messaging without mutual like)
     existing_match = await db.matches.find_one({
