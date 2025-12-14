@@ -224,6 +224,23 @@ export const RegisterScreen = () => {
       }
   };
 
+  const toggleGoodCharacter = (value: string) => {
+      if (selectedGoodCharacter.includes(value)) {
+          setSelectedGoodCharacter(selectedGoodCharacter.filter(v => v !== value));
+      } else {
+          setSelectedGoodCharacter([...selectedGoodCharacter, value]);
+      }
+  };
+
+  const togglePersonalityTrait = (value: string) => {
+      if (selectedPersonalityTraits.includes(value)) {
+          setSelectedPersonalityTraits(selectedPersonalityTraits.filter(v => v !== value));
+      } else {
+          if (selectedPersonalityTraits.length >= 6) return; // Max 6 traits
+          setSelectedPersonalityTraits([...selectedPersonalityTraits, value]);
+      }
+  };
+
   const renderBasicInfo = () => (
       <View style={styles.stepContainer}>
           <Text style={styles.stepTitle}>👤 Basic Info</Text>
