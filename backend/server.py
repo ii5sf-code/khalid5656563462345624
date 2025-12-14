@@ -154,6 +154,7 @@ class UserUpdate(BaseModel):
     
     # Appearance
     height: Optional[int] = None
+    weight: Optional[int] = None
     skin_tone: Optional[str] = None
     
     # Health
@@ -170,9 +171,14 @@ class UserUpdate(BaseModel):
     interests: Optional[List[str]] = None
     bio: Optional[str] = None
     
-    # Habits
+    # Lifestyle (NEW)
     smoking: Optional[str] = None
     drinking: Optional[str] = None
+    halal_food: Optional[str] = None
+    hijab: Optional[str] = None
+    religious_commitment: Optional[str] = None
+    good_character: Optional[List[str]] = None
+    personality_traits: Optional[List[str]] = None
     
     # Media
     photos: Optional[List[str]] = None
