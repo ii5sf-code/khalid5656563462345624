@@ -143,12 +143,6 @@ export const ProfileScreen = () => {
             {/* Menu Links */}
             <View style={styles.menuContainer}>
                 <MenuLink 
-                    icon="star-outline" 
-                    label="المفضلة" 
-                    onPress={() => router.push('/favorites')} 
-                    isRTL={isRTL} 
-                />
-                <MenuLink 
                     icon="card-outline" 
                     label="Subscription" 
                     onPress={() => router.push('/subscription')} 
