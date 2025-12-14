@@ -288,7 +288,8 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
     reportButton: {
-        padding: 8,
+        padding: 12,
+        marginRight: -4,
     },
     content: {
         paddingBottom: 20,
