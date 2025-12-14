@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, SafeAreaView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, SafeAreaView, ActivityIndicator, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../../shared/services/api';
 import { theme } from '../../../shared/theme/theme';
@@ -7,50 +7,76 @@ import { router } from 'expo-router';
 import { useAuthStore } from '../../auth/store/authStore';
 import { COUNTRIES } from '../../../shared/types/user';
 import { useFocusEffect } from '@react-navigation/native';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 export const ChatListScreen = ({ type }: { type: 'matches' | 'chats' }) => {
-    const { token, checkAuth } = useAuthStore();
+    const { token, checkAuth, user } = useAuthStore();
     const [matches, setMatches] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+    const [localToken, setLocalToken] = useState<string | null>(null);
 
-    // Check auth on mount
-    useFocusEffect(
-        useCallback(() => {
-            const init = async () => {
-                if (!token) {
-                    await checkAuth();
-                }
-            };
-            init();
-        }, [])
-    );
-
-    // Fetch matches when token is available
-    useFocusEffect(
-        useCallback(() => {
-            console.log('ChatListScreen focus - token:', token ? 'exists' : 'missing');
-            if (token) {
-                fetchMatches();
+    // Get token from storage directly
+    useEffect(() => {
+        const getToken = async () => {
+            let storedToken = null;
+            if (Platform.OS !== 'web') {
+                storedToken = await SecureStore.getItemAsync('token');
+            } else {
+                storedToken = localStorage.getItem('token');
+            }
+            console.log('ChatListScreen - stored token:', storedToken ? 'exists' : 'missing');
+            setLocalToken(storedToken);
+            if (storedToken) {
+                fetchMatchesWithToken(storedToken);
             } else {
                 setLoading(false);
             }
-        }, [token])
+        };
+        getToken();
+    }, []);
+
+    // Also fetch on focus
+    useFocusEffect(
+        useCallback(() => {
+            const getTokenAndFetch = async () => {
+                let storedToken = null;
+                if (Platform.OS !== 'web') {
+                    storedToken = await SecureStore.getItemAsync('token');
+                } else {
+                    storedToken = localStorage.getItem('token');
+                }
+                if (storedToken) {
+                    setLocalToken(storedToken);
+                    fetchMatchesWithToken(storedToken);
+                }
+            };
+            getTokenAndFetch();
+        }, [])
     );
 
-    const fetchMatches = async () => {
-        if (!token) {
-            setLoading(false);
-            return;
-        }
+    const fetchMatchesWithToken = async (tkn: string) => {
+        console.log('Fetching matches with token...');
         setLoading(true);
         try {
-            const res = await api.get(`/matches?token=${token}`);
-            console.log('Matches response:', res.data);
+            const res = await api.get(`/matches?token=${tkn}`);
+            console.log('Matches response:', JSON.stringify(res.data));
             setMatches(res.data || []);
-        } catch (e) {
-            console.error('Error fetching matches:', e);
+        } catch (e: any) {
+            console.error('Error fetching matches:', e?.response?.data || e?.message);
         } finally {
             setLoading(false);
+            setRefreshing(false);
+        }
+    };
+
+    const onRefresh = () => {
+        setRefreshing(true);
+        if (localToken) {
+            fetchMatchesWithToken(localToken);
+        } else {
+            setRefreshing(false);
         }
     };
 
