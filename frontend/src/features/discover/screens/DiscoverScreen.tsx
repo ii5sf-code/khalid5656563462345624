@@ -182,13 +182,19 @@ export const DiscoverScreen = () => {
                         {/* Gradient & Info at Bottom */}
                         <LinearGradient colors={['transparent', 'rgba(0,0,0,0.85)']} style={styles.gradient}>
                             <View style={styles.profileInfo}>
-                                <Text style={styles.userName}>{currentProfile.name}, {currentProfile.age}</Text>
+                                <View style={styles.nameRow}>
+                                    <Text style={styles.userName}>{currentProfile.name}, {currentProfile.age}</Text>
+                                    <View style={styles.activeIndicator}>
+                                        <View style={styles.activeDot} />
+                                        <Text style={styles.activeText}>نشط</Text>
+                                    </View>
+                                </View>
                                 <View style={styles.locationRow}>
                                     <Ionicons name="location-sharp" size={16} color="#fff" />
                                     <Text style={styles.locationText}>{currentProfile.city}, {currentProfile.country} {countryFlag}</Text>
                                 </View>
                                 
-                                {/* Quick Tags */}
+                                {/* Quick Tags - المزيد من المعلومات */}
                                 <View style={styles.quickTags}>
                                     {currentProfile.religion && (
                                         <View style={styles.quickTag}>
@@ -203,6 +209,21 @@ export const DiscoverScreen = () => {
                                     {currentProfile.height && (
                                         <View style={styles.quickTag}>
                                             <Text style={styles.quickTagText}>📏 {currentProfile.height} سم</Text>
+                                        </View>
+                                    )}
+                                    {currentProfile.weight && (
+                                        <View style={styles.quickTag}>
+                                            <Text style={styles.quickTagText}>⚖️ {currentProfile.weight} كجم</Text>
+                                        </View>
+                                    )}
+                                    {currentProfile.skin_tone && (
+                                        <View style={styles.quickTag}>
+                                            <Text style={styles.quickTagText}>{skinIcon} {currentProfile.skin_tone}</Text>
+                                        </View>
+                                    )}
+                                    {currentProfile.nationality && (
+                                        <View style={styles.quickTag}>
+                                            <Text style={styles.quickTagText}>{nationalityFlag} {currentProfile.nationality}</Text>
                                         </View>
                                     )}
                                 </View>
