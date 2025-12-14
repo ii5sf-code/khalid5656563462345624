@@ -386,11 +386,13 @@ const styles = StyleSheet.create({
     },
     removeBtn: {
         position: 'absolute',
-        top: 8,
-        left: 8,
-        backgroundColor: 'rgba(255,255,255,0.9)',
-        borderRadius: 15,
-        padding: 2,
+        top: 6,
+        left: 6,
+        backgroundColor: 'rgba(255,255,255,0.95)',
+        borderRadius: 20,
+        padding: 4,
+        zIndex: 10,
+        elevation: 10,
     },
     emptyContainer: {
         flex: 1,
