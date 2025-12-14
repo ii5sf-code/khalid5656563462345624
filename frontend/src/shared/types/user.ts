@@ -100,6 +100,69 @@ export enum Personality {
   AMBIVERT = "Ambivert"
 }
 
+// Personality Traits - Multi-select
+export const PERSONALITY_TRAITS_DATA = [
+  { label: "بشوش / Cheerful", value: "Cheerful", icon: "😊" },
+  { label: "جذاب / Charming", value: "Charming", icon: "✨" },
+  { label: "عطوف / Compassionate", value: "Compassionate", icon: "💕" },
+  { label: "منصت / Good Listener", value: "Good Listener", icon: "👂" },
+  { label: "واثق / Confident", value: "Confident", icon: "💪" },
+  { label: "طموح / Ambitious", value: "Ambitious", icon: "🎯" },
+  { label: "هادئ / Calm", value: "Calm", icon: "😌" },
+  { label: "مرح / Funny", value: "Funny", icon: "😄" },
+  { label: "رومانسي / Romantic", value: "Romantic", icon: "💝" },
+  { label: "صادق / Honest", value: "Honest", icon: "🤝" },
+  { label: "كريم / Generous", value: "Generous", icon: "🎁" },
+  { label: "صبور / Patient", value: "Patient", icon: "🙏" },
+  { label: "مغامر / Adventurous", value: "Adventurous", icon: "🌟" },
+  { label: "ذكي / Intelligent", value: "Intelligent", icon: "🧠" },
+  { label: "مثقف / Educated", value: "Educated", icon: "📚" },
+  { label: "متفهم / Understanding", value: "Understanding", icon: "💭" },
+];
+
+// Lifestyle Data
+export const SMOKING_DATA = [
+  { label: "لا أدخن / Non-smoker", value: "No", icon: "🚭" },
+  { label: "أدخن / Smoker", value: "Yes", icon: "🚬" },
+  { label: "أحياناً / Sometimes", value: "Sometimes", icon: "🌫️" },
+  { label: "توقفت / Quit", value: "Quit", icon: "✅" },
+];
+
+export const DRINKING_DATA = [
+  { label: "لا أشرب / No", value: "No", icon: "🚫" },
+  { label: "نعم / Yes", value: "Yes", icon: "🍷" },
+  { label: "أحياناً / Sometimes", value: "Sometimes", icon: "🥂" },
+];
+
+export const HALAL_FOOD_DATA = [
+  { label: "حلال فقط / Halal Only", value: "Halal Only", icon: "✅" },
+  { label: "غالباً حلال / Mostly Halal", value: "Mostly Halal", icon: "🍖" },
+  { label: "لا يهم / Doesn't Matter", value: "Doesn't Matter", icon: "🍽️" },
+];
+
+export const HIJAB_DATA = [
+  { label: "محجبة / Hijabi", value: "Hijabi", icon: "🧕" },
+  { label: "نقاب / Niqabi", value: "Niqabi", icon: "🧕" },
+  { label: "غير محجبة / Non-Hijabi", value: "Non-Hijabi", icon: "👩" },
+  { label: "أحياناً / Sometimes", value: "Sometimes", icon: "🤷‍♀️" },
+];
+
+export const RELIGIOUS_COMMITMENT_DATA = [
+  { label: "ملتزم جداً / Very Committed", value: "Very Committed", icon: "🕌" },
+  { label: "ملتزم / Committed", value: "Committed", icon: "📿" },
+  { label: "معتدل / Moderate", value: "Moderate", icon: "⚖️" },
+  { label: "غير ملتزم / Not Committed", value: "Not Committed", icon: "😐" },
+];
+
+export const GOOD_CHARACTER_DATA = [
+  { label: "حسن الخلق / Good Character", value: "Good Character", icon: "😇" },
+  { label: "عمل الخير / Charity Work", value: "Charity Work", icon: "💝" },
+  { label: "صلة الرحم / Family Ties", value: "Family Ties", icon: "👨‍👩‍👧‍👦" },
+  { label: "الصدق / Honesty", value: "Honesty", icon: "🤝" },
+  { label: "الأمانة / Trustworthy", value: "Trustworthy", icon: "🔒" },
+  { label: "التواضع / Humble", value: "Humble", icon: "🙏" },
+];
+
 // Data arrays with icons
 export const RELIGION_DATA = [
   { label: "Islam", value: Religion.ISLAM, icon: "🕌" },
