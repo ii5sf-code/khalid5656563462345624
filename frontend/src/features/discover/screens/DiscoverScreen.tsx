@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
         paddingVertical: 15, backgroundColor: '#fff',
         borderBottomWidth: 1, borderBottomColor: '#eee'
     },
-    profileActionBtn: { alignItems: 'center', gap: 5 },
+    profileActionBtn: { alignItems: 'center', gap: 5, padding: 15, minWidth: 80 },
     profileActionText: { fontSize: 12, color: theme.colors.textSecondary },
     
     profileDetails: { padding: 15, backgroundColor: '#fff' },
