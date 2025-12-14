@@ -40,6 +40,7 @@ export const ChatScreen = () => {
     const [newMessage, setNewMessage] = useState('');
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
+    const [showOptionsModal, setShowOptionsModal] = useState(false);
     const flatListRef = useRef<FlatList>(null);
 
     useEffect(() => {
