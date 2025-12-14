@@ -5,6 +5,7 @@ import { router, useLocalSearchParams, useGlobalSearchParams } from 'expo-router
 import { theme } from '../../../shared/theme/theme';
 import { useAuthStore } from '../../auth/store/authStore';
 import { api } from '../../../shared/services/api';
+import { UserOptionsModal } from '../../../shared/components/UserOptionsModal';
 
 interface Message {
     id: string;
